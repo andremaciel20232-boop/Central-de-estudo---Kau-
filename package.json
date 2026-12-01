@@ -1,0 +1,19 @@
+{
+  "name": "central-de-estudos-modelo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modelo reutilizável da Central de Estudos: motor (index.html) + um arquivo de configuração por edital (editais/<id>.js).",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"testes/unit/*.test.js\"",
+    "test:layout": "node testes/layout/verificar-layout.js",
+    "test:tudo": "npm test && npm run test:layout",
+    "privacidade": "node testes/privacidade/verificar-privacidade.js",
+    "demo": "node demo/gerar-demo.js",
+    "converter": "node ferramentas/converter-edital.js"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "6.4.0",
+    "axe-core": "4.10.2",
+    "tailwindcss": "3.4.17"
+  }
+}

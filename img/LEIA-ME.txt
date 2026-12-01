@@ -1,0 +1,13 @@
+Imagens opcionais da Central de Estudos
+
+O modelo NÃO traz imagens. Sem elas, a central usa fundo liso e um avatar padrão, sem quebrar o layout.
+
+As imagens são do cliente e só entram no repositório DELE (nunca no modelo):
+  1. Copie os arquivos para esta pasta (ex.: perfil.png, banner.jpg, fundo-cabecalho.jpg, foto1.jpg ... foto4.jpg).
+  2. Aponte para eles em editais/<id>.js, no campo "imagens":
+       imagens: { perfil: 'img/perfil.png', banner: 'img/banner.jpg', fundoCabecalho: 'img/fundo-cabecalho.jpg', mural: ['img/foto1.jpg'] }
+  3. Otimização sugerida: JPEG progressivo, qualidade 75 a 80, sem metadados (EXIF/GPS).
+
+O véu escuro sobre o banner e o fundo do cabeçalho já está no código, nos dois temas.
+"npm run test:layout" confere o contraste do texto com uma foto totalmente branca.
+O demo (npm run demo) ignora estas imagens de propósito.

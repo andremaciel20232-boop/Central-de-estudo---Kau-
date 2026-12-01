@@ -1,0 +1,6 @@
+node_modules/
+testes/.cache/
+demo/saida/
+demo/demo.config.json
+privacidade.local.txt
+*.log
