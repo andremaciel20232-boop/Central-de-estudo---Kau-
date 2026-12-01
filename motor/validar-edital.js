@@ -158,6 +158,7 @@
       if (!ehObj(im)) e.push('imagens: precisa ser um objeto.');
       else {
         ['perfil', 'banner', 'fundoCabecalho'].forEach(function (k) { if (im[k] !== undefined && im[k] !== null && !(typeof im[k] === 'string' && CAMINHO.test(im[k]))) e.push('imagens.' + k + ': caminho relativo simples (ex.: "img/perfil.png") ou null.'); });
+        if (im.veuCabecalho !== undefined && !(ehNumero(im.veuCabecalho) && im.veuCabecalho >= 0.4 && im.veuCabecalho <= 0.95)) e.push('imagens.veuCabecalho: número de 0,4 a 0,95 (quanto menor, mais a foto aparece; confira o contraste com npm run test:layout).');
         if (im.mural !== undefined && !(Array.isArray(im.mural) && im.mural.length <= 4 && im.mural.every(function (c) { return typeof c === 'string' && CAMINHO.test(c); }))) e.push('imagens.mural: até 4 caminhos relativos simples.');
       }
     }

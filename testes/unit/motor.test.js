@@ -368,6 +368,13 @@ test('imagens opcionais: com caminho configurado a central usa; sem caminho não
   });
 });
 
+test('véu da foto do cabeçalho: padrão 0,9; o edital pode mudar em imagens.veuCabecalho', async () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
+  const cfg = v => t => t.replace('imagens: { perfil: null, banner: null, fundoCabecalho: null, mural: [] }', `imagens: { perfil: null, banner: null, fundoCabecalho: '${png}', ${v ? `veuCabecalho: ${v}, ` : ''}mural: [] }`);
+  await com({ config: cfg(0) }, async p => assert.equal(await p.evaluate(() => document.getElementById('hr').style.getPropertyValue('--hr-veu')), ''));
+  await com({ config: cfg(0.7) }, async (p, r) => { assert.equal(await p.evaluate(() => document.getElementById('hr').style.getPropertyValue('--hr-veu')), '0.7'); semErros(r); });
+});
+
 test('configuração com 3 blocos de 1 disciplina: gráfico e legenda acompanham os blocos', async () => {
   // reorganiza o exemplo em 3 blocos de 1 disciplina cada
   const r = await A.abrir(T.browser, T.base, { config: t => t.replace(/blocos: \[[\s\S]*?\n  \],/, "blocos: [ { id: 'b1', nome: 'Bloco I', discs: ['portugues'] }, { id: 'b2', nome: 'Bloco II', discs: ['matematica'] }, { id: 'b3', nome: 'Bloco III', discs: ['legislacao'] } ],").replace(/depoisSimulado: \{[\s\S]*?\n  \},\n/, 'depoisSimulado: { regras: [] },\n') });
