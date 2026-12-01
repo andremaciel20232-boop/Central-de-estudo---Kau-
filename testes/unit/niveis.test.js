@@ -17,7 +17,7 @@ test('mapeamento padrão: 0 e 1 = alto, 2 = médio, 3 e 4 = baixo', () => {
 test('há 5 níveis (0 a 4) com rótulo e diagnóstico', () => {
   const n = J.MODELO_PADROES.niveis;
   assert.equal(n.rotulos.length, 5); assert.equal(n.diagnosticoPorNivel.length, 5);
-  assert.equal(n.rotulos[0], 'Nunca estudei'); assert.equal(n.rotulos[4], 'Domino');
+  assert.equal(n.rotulos[0], 'Nunca estudou'); assert.equal(n.rotulos[4], 'Domina');
 });
 
 test('o mapeamento está escrito em um único lugar: só editais/padroes.js declara pesoPorNivel', () => {

@@ -61,6 +61,7 @@ Define `window.EDITAIS['<id>']`. O `id` precisa ser igual ao nome do arquivo (mi
 | `id` | Identificador do edital. Também entra no nome das chaves do navegador e dos backups. |
 | `exemplo` | `true` mostra a faixa "Edital de exemplo". Remova num edital real. |
 | `titulo`, `subtitulo`, `rotuloProva`, `banca` | Textos de identificação (barra lateral, aba, cabeçalho do Painel, PDF do demo). |
+| `saudacao` | Opcional. Nome para o "Olá, <nome>." do Painel. Sem ele, a saudação é só "Olá.". É dado do cliente: nunca no modelo, só no `editais/<id>.js` do repositório dele. O demo ignora. |
 | `dataProvaPadrao` | Data inicial da prova (`aaaa-mm-dd`). A pessoa pode mudar no Painel. Vazio = "data a definir". |
 | `disciplinas[]` | Uma por disciplina: `id`, `nome`, `curto`, `cor`, `capa` (`grad` com 2 cores e `icone` do FontAwesome), **`questoes`**, **`pontosPorQuestao`**, **`meta`**, **`linhas`**. |
 | `disciplinas[].linhas` | Árvore de tópicos, um texto por linha: `"<nível> <número>. <texto>"`. O nível é a profundidade (`4.1` = nível 2). O primeiro é nível 1 e o nível nunca pula. A numeração é a do edital: é por ela que o plano e a incidência apontam os tópicos. |
@@ -104,13 +105,13 @@ Antes de ativar o plano, a pessoa informa o nível em cada disciplina:
 
 | Nível | Significado | Peso padrão |
 |---|---|---|
-| 0 | nunca estudei | alto |
-| 1 | vi, mas esqueci | alto |
-| 2 | razoável | médio |
-| 3 | bom | baixo |
-| 4 | domino | baixo |
+| 0 | Nunca estudou | alto |
+| 1 | Viu, mas esqueceu | alto |
+| 2 | Razoável | médio |
+| 3 | Bom | baixo |
+| 4 | Domina | baixo |
 
-O peso define quantas horas a disciplina recebe no Montar ciclo. A tela fica em **Painel → Configuração inicial** (também em **Cronograma → Plano estratégico**) e o plano só ativa com os níveis de todas as disciplinas informados.
+Cada botão mostra o número e o rótulo, e o peso resultante aparece ao lado do nome da disciplina. O peso define quantas horas a disciplina recebe no Montar ciclo. A tela fica em **Painel → Configuração inicial** (também em **Cronograma → Plano estratégico**) e o plano só ativa com os níveis de todas as disciplinas informados.
 
 **O mapeamento está escrito num único lugar: `editais/padroes.js`** (`niveis.pesoPorNivel`). O motor só lê. Há um teste que falha se o padrão for alterado ou copiado para outro arquivo. **Não altere o padrão sem decisão de quem mantém o modelo.** Para um edital usar outro mapeamento, declare `niveis` no `editais/<id>.js` (mesmo formato de `padroes.js`).
 
@@ -154,7 +155,7 @@ Manual:
 - [ ] **Nenhuma imagem no repositório do modelo.** Fotos do cliente entram só no repositório dele, em `img/`, sem EXIF/GPS (otimizadas e sem metadados).
 - [ ] **Nenhum backup** (`backup_*.json`), PDF ou planilha de uso no repositório.
 - [ ] **Nenhum nome de pessoa** em `editais/`, `demo/`, `testes/`, textos da tela, comentários, nomes de arquivo, mensagens de commit.
-- [ ] **Saudação e frases:** o motor diz só "Olá."; `frases` do edital foram escolhidas ou aprovadas pelo cliente.
+- [ ] **Saudação e frases:** o motor diz só "Olá." sem `saudacao`; o nome só entra no `editais/<id>.js` do repositório do cliente. `frases` foram escolhidas ou aprovadas pelo cliente.
 - [ ] **Chaves do navegador** levam o id do edital (`central_..._<id>_v1`), nunca o nome da pessoa (o teste confere).
 - [ ] **Sem dados de uso:** simulados, registros de estudo, favoritos, erros e cronograma nunca vão para o repositório. Eles ficam no navegador da pessoa e saem só pelo botão Backup, na mão dela.
 - [ ] **Histórico do git limpo:** entregue um repositório **sem o histórico** do modelo (ou confirme com `--historico`). Autor e e-mail dos commits aparecem no histórico.

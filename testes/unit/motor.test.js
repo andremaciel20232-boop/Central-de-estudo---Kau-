@@ -72,6 +72,21 @@ test('tema claro e escuro alternam e ficam guardados por edital', () => com({}, 
   semErros(r);
 }));
 
+test('saudação: "Olá." por padrão; com saudacao na configuração vira "Olá, <nome>."; o demo ignora', async () => {
+  const cfg = t => t.replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', saudacao: 'Fulano de Teste',");
+  await com({}, async p => assert.equal(await p.locator('#hr-ola').textContent(), 'Olá.'));
+  await com({ config: cfg }, async (p, r) => { assert.equal(await p.locator('#hr-ola').textContent(), 'Olá, Fulano de Teste.'); semErros(r); });
+  await com({ config: cfg, consulta: 'demo=1' }, async p => assert.equal(await p.locator('#hr-ola').textContent(), 'Olá.'));
+});
+
+test('níveis: cada botão mostra número e rótulo e o peso aparece ao lado do nome da disciplina', () => com({}, async p => {
+  await p.locator('#ci-abrir').click();
+  assert.deepEqual(await p.locator('#plano-modal-corpo fieldset').first().locator('label').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' ').trim())), ['0 Nunca estudou', '1 Viu, mas esqueceu', '2 Razoável', '3 Bom', '4 Domina']);
+  assert.match(await p.locator('#plano-modal-corpo').innerText(), /0 e 1 = alto; 2 = médio; 3 e 4 = baixo/);
+  await p.locator('input[name="nv-portugues"][value="3"]').check({ force: true });
+  assert.match(await p.locator('#plano-modal-corpo fieldset legend').first().innerText(), /Língua Portuguesa \(exemplo\) · peso baixo/);
+}));
+
 test('prova já passada: contador mostra "A prova chegou!" e nada quebra', () => com({ agora: '2028-03-01T12:00:00Z' }, async (p, r) => {
   assert.equal(await p.locator('#hr-dias-txt').textContent(), 'A prova chegou!');
   semErros(r);
@@ -95,9 +110,9 @@ test('configuração inicial: plano só ativa com o nível de todas as disciplin
   assert.match(await p.locator('#pl-niv-falta').textContent(), /Falta informar o nível de 1 disciplina:/);
   await escolher('legislacao', 4);
   assert.equal(await p.locator('#plano-aplicar').isDisabled(), false);
-  assert.match(await p.locator('#nv-peso-portugues').textContent(), /Peso alto/);
-  assert.match(await p.locator('#nv-peso-matematica').textContent(), /Peso médio/);
-  assert.match(await p.locator('#nv-peso-legislacao').textContent(), /Peso baixo/);
+  assert.match(await p.locator('#nv-peso-portugues').textContent(), /peso alto/);
+  assert.match(await p.locator('#nv-peso-matematica').textContent(), /peso médio/);
+  assert.match(await p.locator('#nv-peso-legislacao').textContent(), /peso baixo/);
 
   await Promise.all([p.waitForEvent('download'), p.locator('#plano-aplicar').click()]);
   await p.waitForFunction(() => planoAplicado);

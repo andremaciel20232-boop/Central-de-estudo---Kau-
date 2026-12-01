@@ -17,7 +17,7 @@
 // rotulos:             texto mostrado na tela de configuração inicial, na ordem dos níveis
 window.MODELO_PADROES = {
   niveis: {
-    rotulos: ['Nunca estudei', 'Vi, mas esqueci', 'Razoável', 'Bom', 'Domino'],
+    rotulos: ['Nunca estudou', 'Viu, mas esqueceu', 'Razoável', 'Bom', 'Domina'],
     pesoPorNivel: ['alto', 'alto', 'medio', 'baixo', 'baixo'],
     diagnosticoPorNivel: ['nao_estudado', 'revisar', 'revisar', 'revisar', 'revisar']
   }

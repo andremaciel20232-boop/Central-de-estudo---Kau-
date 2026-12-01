@@ -40,7 +40,8 @@
     if (!ID_EDITAL.test(String(cfg.id || ''))) e.push('id: use só letras minúsculas, números, "_" e "-".');
     else if (idDoArquivo && cfg.id !== idDoArquivo) e.push('id "' + cfg.id + '" difere do nome do arquivo "' + idDoArquivo + '".');
     if (cfg.esquema !== 1) e.push('esquema: precisa ser 1 (versão do formato desta configuração).');
-    ['titulo', 'subtitulo', 'rotuloProva', 'banca'].forEach(function (k) { if (cfg[k] !== undefined && typeof cfg[k] !== 'string') e.push(k + ': precisa ser texto.'); });
+    ['titulo', 'subtitulo', 'rotuloProva', 'banca', 'saudacao'].forEach(function (k) { if (cfg[k] !== undefined && typeof cfg[k] !== 'string') e.push(k + ': precisa ser texto.'); });
+    if (typeof cfg.saudacao === 'string' && cfg.saudacao.length > 60) e.push('saudacao: até 60 letras.');
     if (cfg.exemplo !== undefined && typeof cfg.exemplo !== 'boolean') e.push('exemplo: precisa ser true ou false.');
     var dp = cfg.dataProvaPadrao;
     if (dp !== undefined && dp !== null && dp !== '') {

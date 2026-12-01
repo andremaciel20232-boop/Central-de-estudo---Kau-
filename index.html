@@ -1009,12 +1009,13 @@
     .ci-acoes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
     .pl-niv { border: 0; margin: 0; padding: 8px 0; min-width: 0; display: grid; gap: 6px; border-top: 1px solid var(--border-color); }
     .pl-niv legend { float: left; width: 100%; padding: 0; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; } .pl-niv legend + * { clear: both; }
-    .pl-niv-op { display: flex; gap: 6px; } .pl-niv-b { position: relative; flex: 1 1 0; max-width: 64px; }
+    .pl-niv-op { display: flex; gap: 6px; align-items: stretch; } .pl-niv-b { position: relative; flex: 1 1 0; min-width: 0; }
     .pl-niv-b input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-    .pl-niv-b span { display: grid; place-items: center; min-height: 44px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-primary); font-weight: 800; font-size: 15px; }
+    .pl-niv-b span { display: grid; place-items: center; align-content: center; gap: 2px; height: 100%; min-height: 52px; padding: 4px 1px; text-align: center; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-primary); }
+    .pl-niv-b b { font-size: 15px; font-weight: 800; } .pl-niv-b small { font-size: 10px; line-height: 1.15; font-weight: 600; overflow-wrap: normal; hyphens: none; letter-spacing: -.01em; }
     .pl-niv-b input:checked + span { background: var(--btn-iniciar-bg); color: var(--btn-iniciar-fg); border-color: var(--btn-iniciar-bg); }
     .pl-niv-b input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
-    .pl-niv-peso { font-size: 12.5px; color: var(--text-secondary); }
+    .pl-niv-peso { font-size: 12.5px; font-weight: 400; color: var(--text-secondary); }
   </style>
 </head>
 <body class="flex h-screen overflow-hidden">
@@ -1079,7 +1080,7 @@
             <div class="hr-esq">
               <div>
                 <div class="hr-linha-topo"><span class="hr-data" id="hr-data"></span><button type="button" class="hr-tema" id="hr-tema" onclick="toggleTheme()" aria-label="Alternar tema (claro e escuro)"><svg aria-hidden="true"><use href="#hr-sol" id="hr-tema-uso"/></svg></button></div>
-                <h2 class="hr-ola">Olá.</h2>
+                <h2 class="hr-ola" id="hr-ola">Olá.</h2>
                 <p class="hr-frase">Constância vence a pressa: um passo por dia até a prova.</p>
               </div>
               <div class="hr-seq"><div class="hr-painel" id="hr-painel"></div></div>
@@ -2810,7 +2811,7 @@
   function textoMapeamentoNiveis() {
     const grupos = {};
     NIVEIS.pesoPorNivel.forEach((peso, n) => { (grupos[peso] = grupos[peso] || []).push(n); });
-    return Object.entries(grupos).map(([peso, ns]) => `${ns.join(' e ')} → peso ${(PD_ROT[peso] || peso).toLowerCase()}`).join(' · ');
+    return Object.entries(grupos).map(([peso, ns]) => `${ns.join(' e ')} = ${(PD_ROT[peso] || peso).toLowerCase()}`).join('; ');
   }
   function textoPesosDosNiveis() {
     const n = niveisAtuais();
@@ -2818,7 +2819,7 @@
   }
   function atualizarEstadoNiveis() {
     const n = niveisAtuais(), falta = niveisFaltando();
-    meusDados.forEach(d => { const e = document.getElementById('nv-peso-' + d.id); if (e) { const v = pesoDoNivel(n[d.id]); e.textContent = v ? 'Peso ' + PD_ROT[v].toLowerCase() : 'Escolha de 0 a ' + (NIVEIS.pesoPorNivel.length - 1); } });
+    meusDados.forEach(d => { const e = document.getElementById('nv-peso-' + d.id); if (e) { const v = pesoDoNivel(n[d.id]); e.textContent = v ? '· peso ' + PD_ROT[v].toLowerCase() : '· escolha um nível'; } });
     const pesos = document.getElementById('pl-pesos'); if (pesos) pesos.innerHTML = textoPesosDosNiveis();
     const aviso = document.getElementById('pl-niv-falta');
     if (aviso) aviso.textContent = falta.length ? `Falta informar o nível de ${falta.length} ${falta.length === 1 ? 'disciplina' : 'disciplinas'}: ${falta.map(d => MC_CURTO[d.id] || d.nome).join(', ')}.` : 'Todos os níveis informados.';
@@ -2854,11 +2855,10 @@
     const p = cronograma.plano || {}, hs = Array.isArray(p.horasSemana) ? p.horasSemana : [0, 3, 3, 3, 3, 3, 3], somaH = a => a.reduce((x, y) => x + y, 0);
     const niv = niveisAtuais(), ultimo = NIVEIS.pesoPorNivel.length - 1;
     const horasPlano = PLANO.horasSemana, diasPlano = horasPlano.filter(h => h > 0), iguais = diasPlano.length && diasPlano.every(h => h === diasPlano[0]);
-    const escolha = d => `<fieldset class="pl-niv"><legend>${esc(d.nome)}</legend><div class="pl-niv-op" role="radiogroup" aria-label="Nível em ${esc(d.nome)}">${NIVEIS.pesoPorNivel.map((_, n) => `<label class="pl-niv-b"><input type="radio" name="nv-${d.id}" value="${n}" ${niv[d.id] === n ? 'checked' : ''} onchange="definirNivel('${d.id}', ${n})"><span>${n}</span></label>`).join('')}</div><span class="pl-niv-peso" id="nv-peso-${d.id}"></span></fieldset>`;
+    const escolha = d => `<fieldset class="pl-niv"><legend>${esc(d.nome)} <span class="pl-niv-peso" id="nv-peso-${d.id}"></span></legend><div class="pl-niv-op" role="radiogroup" aria-label="Nível em ${esc(d.nome)}">${NIVEIS.pesoPorNivel.map((_, n) => `<label class="pl-niv-b"><input type="radio" name="nv-${d.id}" value="${n}" ${niv[d.id] === n ? 'checked' : ''} onchange="definirNivel('${d.id}', ${n})"><span><b>${n}</b><small>${esc(NIVEIS.rotulos[n])}</small></span></label>`).join('')}</div></fieldset>`;
     el.innerHTML = `<p class="text-sm text-sec">Aplica a estratégia do plano deste edital na plataforma: o que atacar primeiro, quanto tempo dar a cada disciplina e como começar. <b>Só preenche o que estiver vazio nos tópicos</b>; nada do que você já marcou é sobrescrito. Antes de aplicar, é baixada uma cópia de segurança, e dá para desfazer depois.</p>
-      <div class="pl-sec"><h4>1. Seu nível em cada disciplina</h4>
-        <p class="text-sm text-sec">${NIVEIS.rotulos.map((r, n) => `<b>${n}</b> = ${esc(r.toLowerCase())}`).join(' · ')}.</p>
-        <p class="text-sm text-sec">Quanto menor o nível, mais horas a disciplina recebe no Montar ciclo (${esc(textoMapeamentoNiveis())}). Você pode mudar o peso depois, disciplina por disciplina.</p>
+      <div class="pl-sec"><h4>1. Nível em cada disciplina</h4>
+        <p class="text-sm text-sec">Antes de ativar o plano, informe de 0 a ${ultimo} o seu nível em cada disciplina. O nível define o peso da disciplina no Montar ciclo: ${esc(textoMapeamentoNiveis())}. Você pode mudar o peso depois, disciplina por disciplina.</p>
         ${meusDados.map(escolha).join('')}
         <p class="text-sm" id="pl-niv-falta" role="status"></p></div>
       <div class="pl-sec"><h4>2. Montar ciclo</h4>
@@ -6494,6 +6494,7 @@
     if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo de ${Math.round(MINIMO_ELIMINACAO * 100)}% em algum bloco ou no total da objetiva${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
     if (IMAGENS.banner) document.documentElement.style.setProperty('--lat-banner', `url("${IMAGENS.banner}")`);
     if (IMAGENS.fundoCabecalho) document.getElementById('hr').style.setProperty('--hr-img', `url("${IMAGENS.fundoCabecalho}")`);
+    const ola = document.getElementById('hr-ola'); if (ola) ola.textContent = EDITAL.saudacao && !MODO_DEMO ? `Olá, ${EDITAL.saudacao}.` : 'Olá.';
     const av = document.getElementById('lat-perfil');
     if (av) { if (IMAGENS.perfil) av.src = IMAGENS.perfil; else av.dispatchEvent(new Event('error')); }
   }
