@@ -17,6 +17,13 @@ test('a configuração é válida', () => {
   assert.deepEqual(Array.from(J.MODELO_validarEdital(cfg, ID)), []);
 });
 
+test('meta semanal ligada e foto do herói configurada e presente', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(cfg.metaSemanal)), { semanas: 3, ganho: 0.05 });
+  assert.equal(cfg.imagens.fundoCabecalho, 'img/fundo-cabecalho.webp');
+  assert.ok(fs.statSync(path.join(RAIZ, cfg.imagens.fundoCabecalho)).size > 1000);
+  assert.ok(cfg.disciplinas.every(d => d.meta === undefined));
+});
+
 test('o edital ativo é este', () => assert.match(fs.readFileSync(path.join(RAIZ, 'editais/ativo.js'), 'utf8'), /EDITAL_ATIVO = 'picui-auxiliar-expediente'/));
 
 test('pontuação do edital (item 7): 40 questões, 1.020 pontos, 600 para não ser eliminado', () => {
@@ -47,7 +54,8 @@ test('a central abre com este edital, saudação do cliente e sem erros', async 
     assert.equal(await r.pagina.locator('#faixa-exemplo').isVisible(), false);
     assert.match(await r.pagina.locator('#hr-prova-txt').textContent(), /14\/02\/2027/);
     assert.match(await r.pagina.locator('#hr-dias-txt').textContent(), /dias? para a prova/);
-    assert.deepEqual(r.erros, []); assert.deepEqual(r.falhas, []);
+    assert.deepEqual(r.erros, []); assert.deepEqual(r.falhas, []);   // inclui: a foto do herói carrega (sem 404)
+    assert.match(await r.pagina.evaluate(() => document.getElementById('hr').style.getPropertyValue('--hr-img')), /fundo-cabecalho\.webp/);
     const e = await r.pagina.evaluate(() => ({ pts: meusDados.map(d => pontosDaDisciplina(d.id)), min: calcularEliminacao().total.minimo, tot: calcularEliminacao().total.pontos }));
     assert.deepEqual(e.pts.map(x => Math.round(x * 10) / 10), [357, 204, 459]);
     assert.ok(Math.abs(e.tot - 1020) < 1e-9 && Math.abs(e.min - 600) < 1e-6);

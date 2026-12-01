@@ -135,14 +135,16 @@
   },
 
   // Banca nova, sem histórico de incidência: não há classificação P/A/N nem metas por disciplina.
-  // O peso das disciplinas vem do nível informado (0 a 4) e dos pontos de cada área; as metas serão
-  // definidas a partir do histórico semanal dos simulados registrados.
+  // O peso das disciplinas vem do nível informado (0 a 4) e dos pontos de cada área.
+  // Metas: sem meta fixa por disciplina, vale a meta semanal = média das 3 últimas semanas de simulados
+  // + ganho de 5% das questões da disciplina (Português 0,75, Informática 0,5, Específicos 0,75 acertos).
   plano: {
     versao: 1,
     horasSemana: [0, 2, 2, 2, 2, 2, 2],
     itens: {}
   },
+  metaSemanal: { semanas: 3, ganho: 0.05 },
   depoisSimulado: { regras: [] },
 
-  imagens: { perfil: null, banner: null, fundoCabecalho: null, mural: [] }
+  imagens: { perfil: null, banner: null, fundoCabecalho: 'img/fundo-cabecalho.webp', mural: [] }   // foto do herói (Painel), enviada pelo cliente
 };
