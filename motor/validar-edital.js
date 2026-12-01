@@ -106,6 +106,16 @@
       }
     }
 
+    // ---- meta semanal
+    if (cfg.metaSemanal !== undefined) {
+      var ms = cfg.metaSemanal;
+      if (!ehObj(ms)) e.push('metaSemanal: { semanas, ganho }.');
+      else {
+        if (ms.semanas !== undefined && !(Number.isInteger(ms.semanas) && ms.semanas >= 1 && ms.semanas <= 12)) e.push('metaSemanal.semanas: inteiro de 1 a 12 (quantas semanas anteriores entram na média).');
+        if (ms.ganho !== undefined && !(ehNumero(ms.ganho) && ms.ganho >= 0 && ms.ganho <= 0.5)) e.push('metaSemanal.ganho: fração das questões da disciplina, de 0 a 0,5 (0,05 = 5%).');
+      }
+    }
+
     // ---- plano
     if (cfg.plano !== undefined) {
       var pl = cfg.plano;
@@ -190,7 +200,7 @@
       lerLinhas(d.linhas).forEach(function (it) {
         if (it && it.nivel !== it.numero.split('.').length) a.push('disciplina "' + d.id + '": o tópico "' + it.numero + '" está no nível ' + it.nivel + ' mas a numeração tem ' + it.numero.split('.').length + ' parte(s). Vale se o edital estrutura assim; senão, corrija.');
       });
-      if (d.meta === undefined) a.push('disciplina "' + d.id + '": sem "meta" (o Depois do simulado usa 70% das questões).');
+      if (d.meta === undefined && !cfg.metaSemanal) a.push('disciplina "' + d.id + '": sem "meta" (o Depois do simulado usa 70% das questões).');
       if (d.cor === undefined) a.push('disciplina "' + d.id + '": sem "cor" (o Montar ciclo usa uma cor da paleta).');
     });
     if (cfg.plano && ehObj(cfg.plano.itens)) Object.keys(cfg.plano.itens).forEach(function (id) {

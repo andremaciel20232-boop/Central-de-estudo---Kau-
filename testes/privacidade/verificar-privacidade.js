@@ -38,12 +38,22 @@ function lerTermos(raiz, arg) {
   return [...new Set(v.map(x => x.trim()).filter(x => x.length >= 3))];
 }
 
+// Imagens permitidas: só as que o edital ATIVO referencia em "imagens" (repositório de cliente). No modelo não há nenhuma.
+function imagensDoEditalAtivo(raiz) {
+  try {
+    const id = /EDITAL_ATIVO\s*=\s*['"]([a-z0-9_-]+)['"]/.exec(fs.readFileSync(path.join(raiz, 'editais/ativo.js'), 'utf8'))[1];
+    const cfg = fs.readFileSync(path.join(raiz, 'editais', id + '.js'), 'utf8'), bloco = /imagens\s*:\s*\{[^}]*\}/.exec(cfg);
+    return new Set(bloco ? (bloco[0].match(/['"](?!data:)([\w./-]+\.(?:png|jpe?g|webp|gif|avif))['"]/gi) || []).map(x => x.slice(1, -1)) : []);
+  } catch (e) { return new Set(); }
+}
+
 function verificar({ raiz = RAIZ_PADRAO, termos = [], historico = false } = {}) {
-  const problemas = [], norm = termos.map(sem);
+  const problemas = [], norm = termos.map(sem), permitidas = imagensDoEditalAtivo(raiz);
   const arquivos = listarArquivos(raiz);
   for (const rel of arquivos) {
     const abs = path.join(raiz, rel);
-    if (IMAGENS.test(rel)) { problemas.push(`${rel}: arquivo de imagem. O modelo não leva imagens (fotos são do cliente e entram só no repositório dele).`); continue; }
+    if (IMAGENS.test(rel) && permitidas.has(rel.replace(/\\/g, '/'))) continue;   // imagem do cliente citada pelo edital ativo
+    if (IMAGENS.test(rel)) { problemas.push(`${rel}: arquivo de imagem. Imagem só é aceita se o edital ativo a citar em "imagens" (repositório de cliente); o modelo não leva imagens.`); continue; }
     if (BINARIOS_PROIBIDOS.test(rel) && !/^demo\/saida\//.test(rel)) { problemas.push(`${rel}: backup, PDF ou documento no repositório.`); continue; }
     const nome = sem(rel);
     norm.forEach((t, i) => { if (nome.includes(t)) problemas.push(`${rel}: o nome do arquivo contém o termo proibido "${termos[i]}".`); });

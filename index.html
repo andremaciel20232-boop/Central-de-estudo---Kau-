@@ -2587,6 +2587,20 @@
   // Não aplica nada sozinho: "Adequar ciclo" só preenche as horas no Montar ciclo; o ciclo só muda quando ela confirma lá.
   // =====================================================================
   // Meta final por disciplina (acertos em um simulado completo): EDITAL.disciplinas[].meta, vinda da análise do histórico da banca.
+  // Meta semanal (EDITAL.metaSemanal = { semanas, ganho }): para as disciplinas SEM meta fixa, a meta da semana é a média semanal dos
+  // acertos nas últimas "semanas" anteriores + ganho (fração das questões da disciplina). Sem simulados em semanas anteriores, não há meta ainda.
+  const META_SEMANAL = EDITAL.metaSemanal ? Object.assign({ semanas: 3, ganho: 0.05 }, EDITAL.metaSemanal) : null;
+  const usaMetaSemanal = id => !!META_SEMANAL && !Number.isFinite((DISC_CFG[id] || {}).meta);
+  const semanaDe = iso => { const d = mcS2d(iso); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoLocal(d); };   // segunda-feira da semana
+  // lista = simulados em ordem. Devolve { media: média da última semana, atual: meta da última semana (ou null), proxima: meta da próxima semana, semanas: n }
+  function metaSemanalDe(discId, q, lista) {
+    const porSemana = {};
+    lista.forEach(sm => { const a = sm.acertos && sm.acertos[discId]; if (Number.isFinite(a)) (porSemana[semanaDe(sm.data || hojeISO())] = porSemana[semanaDe(sm.data || hojeISO())] || []).push(a); });
+    const chaves = Object.keys(porSemana).sort(), mm = l => l.reduce((a, b) => a + b, 0) / l.length, serie = chaves.map(k => mm(porSemana[k]));
+    const ultimaSemana = lista.length ? semanaDe((lista[lista.length - 1].data) || hojeISO()) : null, ganho = META_SEMANAL.ganho * q;
+    const temUltima = chaves.length && chaves[chaves.length - 1] === ultimaSemana, anteriores = (temUltima ? serie.slice(0, -1) : serie).slice(-META_SEMANAL.semanas);
+    return { media: temUltima ? serie[serie.length - 1] : null, atual: anteriores.length ? Math.min(q, mm(anteriores) + ganho) : null, proxima: serie.length ? Math.min(q, mm(serie.slice(-META_SEMANAL.semanas)) + ganho) : null, semanas: serie.length };
+  }
   const SIM_META = Object.fromEntries(EDITAL.disciplinas.filter(d => Number.isFinite(d.meta)).map(d => [d.id, d.meta]));
   // base da subida da meta: média dos (até) 3 primeiros simulados registrados pela própria pessoa
   function simBase() { const m = {}, ini = simuladosOrdenados().slice(0, 3), n = ini.length || 1; ini.forEach(s => Object.entries(s.acertos || {}).forEach(([id, v]) => { if (Number.isFinite(v)) m[id] = (m[id] || 0) + v / n; })); return m; }
@@ -2600,16 +2614,20 @@
     const idx = id => R.discs.findIndex(x => x.id === id), nf = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
     const linhas = R.discs.map((d, i) => {
       const q = questoesDaProva(d.id), ac = usados.map(s => s.acertos && s.acertos[d.id]).filter(Number.isFinite), media = ac.length ? ac.reduce((a, b) => a + b, 0) / ac.length : null;
-      const ultimo = ult.acertos && Number.isFinite(ult.acertos[d.id]) ? ult.acertos[d.id] : null, meta = SIM_META[d.id] ?? q * 0.7, b0 = Number.isFinite(base[d.id]) ? base[d.id] : 0;
-      const metaAgora = b0 >= meta ? meta : b0 + (meta - b0) * prog, gap = media === null ? 0 : metaAgora - media, st = stNome[d.nome] || 'sem', motivos = [];
+      const ultimo = ult.acertos && Number.isFinite(ult.acertos[d.id]) ? ult.acertos[d.id] : null, b0 = Number.isFinite(base[d.id]) ? base[d.id] : 0;
+      const semanal = usaMetaSemanal(d.id), ms = semanal ? metaSemanalDe(d.id, q, lista) : null;
+      const meta = semanal ? (ms.proxima ?? q * 0.7) : (SIM_META[d.id] ?? q * 0.7), mediaD = semanal ? ms.media : media;
+      const metaAgora = semanal ? ms.atual : (b0 >= meta ? meta : b0 + (meta - b0) * prog), gap = mediaD === null || metaAgora === null ? 0 : metaAgora - mediaD, st = stNome[d.nome] || 'sem', motivos = [];
+      const semMeta = semanal && metaAgora === null;
       let f = 1 + Math.max(-0.15, Math.min(0.30, 0.10 * gap));
-      if (media === null) { f = 1; motivos.push('sem resultado deste simulado: horas mantidas'); }
+      if (mediaD === null) { f = 1; motivos.push(semanal ? 'sem resultado nesta semana: horas mantidas' : 'sem resultado deste simulado: horas mantidas'); }
       else {
-        motivos.push(gap > 0.05 ? `abaixo da meta de agora (${nf(media)} de ${nf(metaAgora)})` : gap < -0.05 ? `acima da meta de agora (${nf(media)} de ${nf(metaAgora)})` : 'na meta de agora');
+        const rotMeta = semanal ? 'meta da semana' : 'meta de agora';
+        motivos.push(semMeta ? 'primeira semana com simulados: a meta começa na próxima semana' : gap > 0.05 ? `abaixo da ${rotMeta} (${nf(mediaD)} de ${nf(metaAgora)})` : gap < -0.05 ? `acima da ${rotMeta} (${nf(mediaD)} de ${nf(metaAgora)})` : `na ${rotMeta}`);
         if (st === 'zero') { f += 0.25; motivos.push('zerada: 3 blocos de 45 min de questões nas 2 próximas semanas'); }
         else if (st === 'risco') { f += 0.15; motivos.push('em risco de zerar: mais blocos de questões'); }
       }
-      return { id: d.id, nome: d.nome, curto: d.curto, q, ultimo, media, meta, metaAgora, gap, st, f: Math.min(1.5, f), motivos, hoje: R.horas[i], plano: R.hs.info[i].sug, sug: 0 };
+      return { id: d.id, nome: d.nome, curto: d.curto, q, ultimo, media: mediaD, meta, metaAgora, gap, st, semanal, semMeta, metaRegra: semanal ? (metaAgora ?? Infinity) : meta, f: Math.min(1.5, f), motivos, hoje: R.horas[i], plano: R.hs.info[i].sug, sug: 0 };
     });
     const regras = [], H = R.H, recebe = new Set();
     let h = linhas.map(l => l.plano * l.f);
@@ -2635,7 +2653,7 @@
         if (outros > D) { recebe.add(alvo); h = h.map((x, k) => k === alvo ? x + D : x * (1 - D / outros)); regras.push(`${bl.nome} em ${nf(soma)} de ${totalBloco} (referência: ${r.referencia}): mais um dia de ${nomes([alvo])} (+${mcH(D)} h no período).`); linhas[alvo].motivos.push(`mais um dia de estudo (${bl.nome} baixo)`); }
       } else if (r.tipo === 'tudo_na_meta_transfere') {
         const de = idxs(r.de), para = idxs(r.para)[0];
-        if (!linhas.every(l => l.media !== null && l.media >= l.meta) || para === undefined || !de.length) continue;
+        if (!linhas.every(l => l.media !== null && l.media >= l.metaRegra) || para === undefined || !de.length) continue;
         const tira = (r.pct ?? 0.10) * de.reduce((a, k) => a + h[k], 0);
         recebe.add(para); de.forEach(k => { h[k] *= 1 - (r.pct ?? 0.10); }); h[para] += tira; regras.push(`Todas as disciplinas na meta: ${pctTxt(r)}% das horas de ${nomes(de)} passam para ${nomes([para])}.`); linhas[para].motivos.push(`recebe horas de ${nomes(de)} (tudo na meta)`);
       }
@@ -2658,11 +2676,11 @@
     if (!P.ok) { corpo.innerHTML = '<div class="mc-aviso"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Defina a data da prova no Montar ciclo para calcular as horas sugeridas.</span></div>'; return; }
     const rot = { zero: ['fa-ban', 'Zerada', 'abaixo'], risco: ['fa-triangle-exclamation', 'Risco de zerar', 'abaixo'] };
     const itens = P.linhas.map(l => {
-      const [ic, tx, cl] = rot[l.st] || (l.gap > 0.05 ? ['fa-arrow-trend-up', 'Abaixo da meta', 'abaixo'] : ['fa-circle-check', 'Na meta', 'ok']);
+      const [ic, tx, cl] = rot[l.st] || (l.semMeta ? ['fa-circle-minus', 'Sem meta ainda', 'sem'] : l.gap > 0.05 ? ['fa-arrow-trend-up', 'Abaixo da meta', 'abaixo'] : ['fa-circle-check', 'Na meta', 'ok']);
       const dh = l.semSug - l.semHoje, dp = l.hoje ? Math.round((l.sug / l.hoje - 1) * 100) : 0;
       const delta = Math.abs(l.sug - l.hoje) < 0.5 ? 'mantém' : `${dh > 0 ? '+' : '−'}${nf(Math.abs(dh))} h/sem (${dp > 0 ? '+' : '−'}${Math.abs(dp)}%)`;
       return `<li class="ds-it${l.sug - l.hoje >= 0.5 ? ' sobe' : ''}"><div class="ds-top"><b>${esc(l.nome)}</b><span class="el-sel ${cl}" style="grid-row:auto;grid-column:auto"><i class="fa-solid ${ic}" aria-hidden="true"></i>${tx}</span></div>
-        <p>${l.ultimo === null ? 'Sem resultado' : `Último <b>${l.ultimo}</b> de ${l.q}`}${l.media === null ? '' : ` · média ${P.usados === 1 ? 'do simulado' : 'dos ' + P.usados + ' últimos'}: <b>${nf(l.media)}</b>`} · meta de agora <b>${nf(l.metaAgora)}</b> (final ${nf(l.meta)})</p>
+        <p>${l.ultimo === null ? 'Sem resultado' : `Último <b>${l.ultimo}</b> de ${l.q}`}${l.semanal ? `${l.media === null ? '' : ` · média da semana: <b>${nf(l.media)}</b>`} · ${l.semMeta ? 'sem meta nesta semana (primeira com simulados)' : `meta da semana <b>${nf(l.metaAgora)}</b>`} · meta da próxima semana <b>${nf(l.meta)}</b>` : `${l.media === null ? '' : ` · média ${P.usados === 1 ? 'do simulado' : 'dos ' + P.usados + ' últimos'}: <b>${nf(l.media)}</b>`} · meta de agora <b>${nf(l.metaAgora)}</b> (final ${nf(l.meta)})`}</p>
         <p class="ds-h">Horas por semana: ${nf(l.semHoje)} → <b>${nf(l.semSug)} h</b> <span class="ds-d">${delta}</span></p><p>${esc(l.motivos.join('; '))}.</p></li>`;
     }).join('');
     const regras = P.regras.length ? `<ul class="ds-regras">${P.regras.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '';
