@@ -70,6 +70,7 @@ Define `window.EDITAIS['<id>']`. O `id` precisa ser igual ao nome do arquivo (mi
 | `blocos[]` | `id`, `nome`, `discs[]`. Cada disciplina em **exatamente um** bloco. Se o edital não divide em blocos, use um bloco só. |
 | `eliminacao` | `minimo` (fração: `0.30` = 30%) aplicado a cada bloco e ao total; `zerarElimina` (zerar uma disciplina elimina?) e `textoZerar` (texto mostrado). |
 | `plano` | `versao`, `horasSemana` (domingo a sábado) e `itens`: por disciplina, os tópicos finais do edital classificados em **P** (piso, o que mais cai: estrela + peso alto), **A** (ataque imediato: estrela + peso médio) ou **N** (novidade do edital: estrela + peso médio). |
+| `metaSemanal` | Opcional: `{ semanas, ganho }`. Para as disciplinas **sem** `meta` fixa, a meta da semana é a média semanal dos acertos nas últimas `semanas` semanas anteriores (padrão 3) + `ganho` (fração das questões da disciplina; padrão 0,05 = 5%), limitada ao total de questões. A semana vai de segunda a domingo, pela data do simulado. Na primeira semana com simulados ainda não há meta (o painel mostra "Sem meta ainda" e a meta da próxima semana). Útil para banca nova, sem histórico. |
 | `depoisSimulado.regras[]` | Ajustes de horas depois de um simulado. Tipos: `bloco_baixo_transfere`, `bloco_baixo_dia_extra`, `tudo_na_meta_transfere` (exemplos em `editais/exemplo.js`). Pode ser `[]`. |
 | `incidencia` | Histórico de cobrança da banca (referência): `banca`, `fonte`, `atualizadoEm` e `unidades[]` (`disc`, `unidade`, `itens`, `questoes`, `faixa`). Hoje é documentação da análise que gera `plano.itens`; o motor não lê. |
 | `frases[]` | Frases do dia (`texto`, `ref` opcional). São escolha do cliente: troque. |
@@ -152,7 +153,7 @@ npm run privacidade -- --historico
 ```
 Manual:
 
-- [ ] **Nenhuma imagem no repositório do modelo.** Fotos do cliente entram só no repositório dele, em `img/`, sem EXIF/GPS (otimizadas e sem metadados).
+- [ ] **Nenhuma imagem no repositório do modelo.** Fotos do cliente entram só no repositório dele, em `img/`, citadas em `imagens` do edital ativo (o verificador só aceita imagem citada ali), sem EXIF/GPS (otimizadas e sem metadados).
 - [ ] **Nenhum backup** (`backup_*.json`), PDF ou planilha de uso no repositório.
 - [ ] **Nenhum nome de pessoa** em `editais/`, `demo/`, `testes/`, textos da tela, comentários, nomes de arquivo, mensagens de commit.
 - [ ] **Saudação e frases:** o motor diz só "Olá." sem `saudacao`; o nome só entra no `editais/<id>.js` do repositório do cliente. `frases` foram escolhidas ou aprovadas pelo cliente.

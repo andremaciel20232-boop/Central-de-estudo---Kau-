@@ -12,10 +12,23 @@ test('o repositório do modelo passa nas regras genéricas de privacidade', () =
   assert.ok(r.arquivos > 10);
 });
 
-test('o modelo não leva imagens nem backups', () => {
+test('só há imagens que o edital ativo cita em "imagens" (no modelo: nenhuma)', () => {
   const raiz = path.resolve(__dirname, '../..');
-  const sobra = fs.existsSync(path.join(raiz, 'img')) ? fs.readdirSync(path.join(raiz, 'img')).filter(f => !/^LEIA-ME\.txt$/.test(f)) : [];
-  assert.deepEqual(sobra, [], 'img/ só pode ter o LEIA-ME.txt');
+  const ativo = /EDITAL_ATIVO\s*=\s*'([^']+)'/.exec(fs.readFileSync(path.join(raiz, 'editais/ativo.js'), 'utf8'))[1];
+  const cfg = fs.readFileSync(path.join(raiz, 'editais', ativo + '.js'), 'utf8');
+  const citadas = (/imagens\s*:\s*\{[^}]*\}/.exec(cfg) || [''])[0];
+  const sobra = fs.existsSync(path.join(raiz, 'img')) ? fs.readdirSync(path.join(raiz, 'img')).filter(f => f !== 'LEIA-ME.txt' && !citadas.includes('img/' + f)) : [];
+  assert.deepEqual(sobra, [], 'imagem em img/ que o edital ativo não cita');
+});
+
+test('imagem citada pelo edital ativo passa; imagem solta continua reprovada', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'priv-')); fs.mkdirSync(path.join(d, 'img')); fs.mkdirSync(path.join(d, 'editais'));
+  fs.writeFileSync(path.join(d, 'editais/ativo.js'), "window.EDITAL_ATIVO = 'x';");
+  fs.writeFileSync(path.join(d, 'editais/x.js'), "imagens: { perfil: null, banner: null, fundoCabecalho: 'img/topo.webp', mural: [] }");
+  fs.writeFileSync(path.join(d, 'img/topo.webp'), 'x'); fs.writeFileSync(path.join(d, 'img/solta.jpg'), 'x');
+  const p = verificar({ raiz: d }).problemas.join('\n');
+  assert.doesNotMatch(p, /topo\.webp/); assert.match(p, /solta\.jpg: arquivo de imagem/);
+  fs.rmSync(d, { recursive: true });
 });
 
 test('o verificador reprova imagem, e-mail, telefone, CPF, preço, URL solta, termo proibido e chave sem id', () => {

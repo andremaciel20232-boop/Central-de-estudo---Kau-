@@ -11,7 +11,7 @@ after(async () => { await T.fim(); });
 
 async function com(opcoes, fn) {
   const r = await A.abrir(T.browser, T.base, opcoes);
-  try { await fn(r.pagina, r); } finally { await r.fechar(); }
+  try { return await fn(r.pagina, r); } finally { await r.fechar(); }
 }
 const semErros = r => assert.deepEqual(r.erros, [], 'erros JS/console: ' + r.erros.join(' | '));
 
@@ -86,6 +86,47 @@ test('níveis: cada botão mostra número e rótulo e o peso aparece ao lado do 
   await p.locator('input[name="nv-portugues"][value="3"]').check({ force: true });
   assert.match(await p.locator('#plano-modal-corpo fieldset legend').first().innerText(), /Língua Portuguesa \(exemplo\) · peso baixo/);
 }));
+
+test('meta semanal: média das últimas semanas + ganho, só nas disciplinas sem meta fixa', () => com({ config: t => t.replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', metaSemanal: { semanas: 3, ganho: 0.1 },").replace("questoes: 10, pontosPorQuestao: 1, meta: 7,", "questoes: 10, pontosPorQuestao: 1,").replace("questoes: 5, pontosPorQuestao: 2, meta: 3.5,", "questoes: 5, pontosPorQuestao: 2,") }, async (p, r) => {
+  await p.evaluate(() => { planoAtual(); salvarPlano(); });
+  const sims = [
+    { id: 'a', rotulo: 'S1', data: '2026-11-03', acertos: { portugues: 4, matematica: 5 } },   // semana de 02/11 (legislação só entra na última)
+    { id: 'b', rotulo: 'S2', data: '2026-11-10', acertos: { portugues: 5, matematica: 5 } },   // semana de 09/11
+    { id: 'c', rotulo: 'S3', data: '2026-11-12', acertos: { portugues: 6, matematica: 6 } },   // mesma semana de 09/11
+    { id: 'd', rotulo: 'S4', data: '2026-11-17', acertos: { portugues: 6, matematica: 7, legislacao: 3 } }    // semana de 16/11 (a última)
+  ];
+  const P = await p.evaluate(s => { simulados = s; const x = simPainel(), por = id => x.linhas.find(l => l.id === id); return { ok: x.ok, semanal: x.linhas.map(l => [l.id, l.semanal]), pt: por('portugues'), mat: por('matematica'), leg: por('legislacao') }; }, sims);
+  assert.equal(P.ok, true);
+  assert.deepEqual(P.semanal, [['portugues', true], ['matematica', false], ['legislacao', true]]);
+  // português (10 questões, ganho 10% = 1): semanas anteriores 4 e 5,5 -> média 4,75 + 1 = 5,75; última semana 6; próxima: (4 + 5,5 + 6) / 3 + 1
+  assert.equal(P.pt.media, 6); assert.ok(Math.abs(P.pt.metaAgora - 5.75) < 1e-9); assert.ok(Math.abs(P.pt.meta - (15.5 / 3 + 1)) < 1e-9);
+  assert.ok(P.pt.gap < 0 && P.pt.semMeta === false);
+  assert.match(P.pt.motivos.join(), /acima da meta da semana/);
+  // matemática segue com a meta fixa do edital (6)
+  assert.equal(P.mat.semanal, false); assert.equal(P.mat.meta, 6);
+  // legislação (5 questões, ganho 0,5): só há uma semana com dados -> sem meta nesta semana; próxima = média + 0,5
+  assert.equal(P.leg.semMeta, true); assert.equal(P.leg.metaAgora, null); assert.ok(Math.abs(P.leg.meta - (3 + 0.5)) < 1e-9);
+  assert.equal(P.leg.gap, 0);
+  await p.evaluate(() => renderizarDepoisSimulado());
+  const txt = await p.locator('#ds-corpo').innerText();
+  assert.match(txt, /média da semana/); assert.match(txt, /meta da semana 5,8/); assert.match(txt, /sem meta nesta semana \(primeira com simulados\)/); assert.match(txt, /meta da próxima semana/); assert.match(txt, /Sem meta ainda/);
+  semErros(r);
+}));
+
+test('meta semanal: nunca passa do total de questões; "tudo na meta" só dispara com meta da semana existente', async () => {
+  const cfg = t => t.replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', metaSemanal: { ganho: 0.5 },").replace(/, meta: [\d.]+,/g, ',');
+  const rodar = sims => com({ config: cfg }, async (p, r) => {
+    await p.evaluate(() => planoAtual());
+    const P = await p.evaluate(s => { simulados = s; const x = simPainel(); return { meta: x.linhas.map(l => [l.q, l.metaAgora, l.meta]), regras: x.regras }; }, sims);
+    P.meta.forEach(([q, agora, prox]) => { assert.ok((agora === null || agora <= q) && prox <= q); });
+    semErros(r); return P;
+  });
+  const perfeito = { portugues: 10, matematica: 10, legislacao: 5 };
+  const duas = await rodar([{ id: 'a', rotulo: 'S1', data: '2026-11-03', acertos: perfeito }, { id: 'b', rotulo: 'S2', data: '2026-11-10', acertos: perfeito }]);
+  assert.equal(duas.regras.some(t => /Todas as disciplinas na meta/.test(t)), true);    // meta limitada a q e a nota máxima a alcança
+  const uma = await rodar([{ id: 'a', rotulo: 'S1', data: '2026-11-03', acertos: perfeito }]);
+  assert.equal(uma.regras.some(t => /Todas as disciplinas na meta/.test(t)), false);    // primeira semana: ainda não há meta
+});
 
 test('prova já passada: contador mostra "A prova chegou!" e nada quebra', () => com({ agora: '2028-03-01T12:00:00Z' }, async (p, r) => {
   assert.equal(await p.locator('#hr-dias-txt').textContent(), 'A prova chegou!');

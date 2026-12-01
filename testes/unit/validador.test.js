@@ -105,3 +105,13 @@ test('níveis: um edital pode substituir o mapeamento, desde que seja coerente',
   c.niveis = { pesoPorNivel: ['alto', 'baixo'] }; // faltam diagnóstico e rótulos do mesmo tamanho
   assert.match(erros(c).join(' '), /diagnosticoPorNivel|rotulos/);
 });
+
+test('metaSemanal: valida semanas e ganho; com ela não avisa falta de meta', () => {
+  const c = exemplo(); c.metaSemanal = { semanas: 3, ganho: 0.05 };
+  assert.deepEqual(erros(c), []);
+  c.disciplinas.forEach(d => { delete d.meta; });
+  assert.doesNotMatch(avisos(c).join(' '), /sem "meta"/);
+  c.metaSemanal = { semanas: 0, ganho: 0.9 };
+  const e = erros(c).join(' '); assert.match(e, /metaSemanal\.semanas/); assert.match(e, /metaSemanal\.ganho/);
+  delete c.metaSemanal; assert.match(avisos(c).join(' '), /sem "meta"/);
+});
