@@ -44,7 +44,7 @@ testes/                       testes, verificação de layout/contraste e de pri
 4. **Aponte a central para o novo edital:** em `editais/ativo.js`, troque `'exemplo'` pelo `id` do seu arquivo. Para ver um edital sem mudar nada, abra `index.html?edital=<id>`.
 5. **Plano estratégico (opcional, mas é o diferencial):** preencha `plano.itens` e, se quiser, `depoisSimulado.regras` e `incidencia`, a partir da análise da banca (seção 5).
 6. **Apague o que é do exemplo:** remova `editais/exemplo.js` do repositório do cliente (ou deixe só para consulta), e a linha `exemplo: true` do seu edital (ela mostra a faixa "Edital de exemplo").
-7. **Rode os testes** (seção 7) e o **checklist de privacidade** (seção 9).
+7. **Rode os testes** (seção 7; eles sempre usam o `exemplo`, então trocar o `ativo.js` não os afeta; confira o seu edital com `npm run test:layout -- --edital=<id>`) e o **checklist de privacidade** (seção 9).
 8. **Publique** como site estático (GitHub Pages ou qualquer hospedagem de arquivos). Não há build.
 
 Arquivos que você edita num edital novo: `editais/<id>.js` e `editais/ativo.js`. Nada mais.
@@ -127,7 +127,7 @@ npm install
 | Comando | O que faz |
 |---|---|
 | `npm test` | Validador, mapeamento de níveis, motor num Chromium real (carga sem erros, plano e níveis, eliminação, simulados, "Depois do simulado", Montar ciclo, cronômetro, revisões, erros, favoritos, backup), conversor, privacidade, demo |
-| `npm run test:layout` | Todas as telas e janelas em **390 px e 1280 px**, **tema claro e escuro**, com e sem dados: sem erro de JavaScript, sem rolagem lateral, contraste de texto (axe-core) e contraste sobre foto totalmente branca |
+| `npm run test:layout` | (no exemplo; num cliente: `-- --edital=<id>`) Todas as telas e janelas em **390 px e 1280 px**, **tema claro e escuro**, com e sem dados: sem erro de JavaScript, sem rolagem lateral, contraste de texto (axe-core) e contraste sobre foto totalmente branca |
 | `npm run privacidade` | Verificação automática do checklist (seção 9) |
 | `npm run demo` | Capturas e PDF de apresentação (seção 8) |
 

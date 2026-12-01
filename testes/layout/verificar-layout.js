@@ -16,7 +16,7 @@ const A = require('../apoio.js');
 const { semearNaPagina } = require('../../demo/semear.js');
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] === undefined ? true : m[2]] : []; }).filter(x => x.length));
-const EDITAL = args.edital || '';
+const EDITAL = args.edital || 'exemplo';   // o verificador do modelo roda no exemplo; num repositório de cliente use --edital=<id>
 const VIEWPORTS = [{ nome: '390', largura: 390, altura: 844 }, { nome: '1280', largura: 1280, altura: 800 }];
 const TEMAS = ['claro', 'escuro'];
 const SAIDA = path.join(__dirname, '..', '.cache', 'layout');

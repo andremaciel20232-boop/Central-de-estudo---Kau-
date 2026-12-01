@@ -53,7 +53,7 @@ async function semCDN(context, externos = []) {
 }
 
 // Abre a central: { pagina, erros, fechar }. erros reúne exceções da página e mensagens console.error (fora recursos 404 esperados).
-async function abrir(browser, base, { edital = '', largura = 1280, altura = 800, tema = 'escuro', init = null, estado = null, ignorarConsole = [], config = null, agora = '2026-12-01T15:00:00Z', consulta = '', escala = 1 } = {}) {
+async function abrir(browser, base, { edital = 'exemplo', largura = 1280, altura = 800, tema = 'escuro', init = null, estado = null, ignorarConsole = [], config = null, agora = '2026-12-01T15:00:00Z', consulta = '', escala = 1 } = {}) {
   const context = await browser.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: escala, locale: 'pt-BR', timezoneId: 'America/Recife' });
   const externos = [];
   await semCDN(context, externos);
