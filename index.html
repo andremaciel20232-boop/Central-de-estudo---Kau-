@@ -2693,13 +2693,13 @@
     const R = calcularEliminacao(), todas = [...R.blocos, R.total], abaixo = todas.filter(x => x.status === 'abaixo'), temDados = todas.some(x => x.status !== 'sem');
     const nf = (v, d = 1) => v.toLocaleString('pt-BR', { maximumFractionDigits: d });
     const aviso = abaixo.length
-      ? `<div class="mc-aviso ruim" id="el-aviso" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span><b>Atenção:</b> pelo seu desempenho registrado, ${abaixo.length === 1 ? 'este item está' : 'estes itens estão'} abaixo do mínimo de ${nf(MINIMO_ELIMINACAO * 100, 0)}%: ${abaixo.map(x => esc(x.nome)).join(', ')}.</span></div>`
-      : temDados ? `<div class="mc-aviso ok" id="el-aviso" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Nenhum bloco nem o total da objetiva está abaixo de ${nf(MINIMO_ELIMINACAO * 100, 0)}% pelo desempenho registrado até agora.</span></div>`
+      ? `<div class="mc-aviso ruim" id="el-aviso" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span><b>Atenção:</b> pelo seu desempenho registrado, ${abaixo.length === 1 ? 'este item está' : 'estes itens estão'} abaixo do mínimo de ${nf(MINIMO_ELIMINACAO * 100, 1)}%: ${abaixo.map(x => esc(x.nome)).join(', ')}.</span></div>`
+      : temDados ? `<div class="mc-aviso ok" id="el-aviso" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Nenhum bloco nem o total da objetiva está abaixo de ${nf(MINIMO_ELIMINACAO * 100, 1)}% pelo desempenho registrado até agora.</span></div>`
       : `<div class="mc-aviso" id="el-aviso" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Ainda não há questões registradas. Em Registrar Estudo, informe acertos e total de questões para calcular a projeção.</span></div>`;
-    const rot = { abaixo: ['fa-triangle-exclamation', `Abaixo de ${nf(MINIMO_ELIMINACAO * 100, 0)}%`], ok: ['fa-circle-check', `Acima de ${nf(MINIMO_ELIMINACAO * 100, 0)}%`], sem: ['fa-circle-minus', 'Sem dados'] };
+    const rot = { abaixo: ['fa-triangle-exclamation', `Abaixo de ${nf(MINIMO_ELIMINACAO * 100, 1)}%`], ok: ['fa-circle-check', `Acima de ${nf(MINIMO_ELIMINACAO * 100, 1)}%`], sem: ['fa-circle-minus', 'Sem dados'] };
     const lin = (x, eTotal) => {
       const det = x.status === 'sem' ? `Mínimo ${nf(x.minimo)} de ${nf(x.pontos)} pts. Registre questões das disciplinas para estimar.`
-        : `Acerto estimado ${nf(x.pct * 100)}% · mínimo ${nf(x.minimo)} de ${nf(x.pontos)} pts (${nf(MINIMO_ELIMINACAO * 100, 0)}%) · folga estimada ${nf(x.pct * x.pontos - x.minimo)} pts · dados em ${x.comDados} de ${x.total} disciplinas${x.semDados.length ? `. Sem dados: ${esc(x.semDados.join(', '))}` : ''}`;
+        : `Acerto estimado ${nf(x.pct * 100)}% · mínimo ${nf(x.minimo)} de ${nf(x.pontos)} pts (${nf(MINIMO_ELIMINACAO * 100, 1)}%) · folga estimada ${nf(x.pct * x.pontos - x.minimo)} pts · dados em ${x.comDados} de ${x.total} disciplinas${x.semDados.length ? `. Sem dados: ${esc(x.semDados.join(', '))}` : ''}`;
       return `<li class="el-lin ${x.status}${eTotal ? ' total' : ''}"><p class="el-nome">${esc(x.nome)}</p><span class="el-sel ${x.status}"><i class="fa-solid ${rot[x.status][0]}" aria-hidden="true"></i>${rot[x.status][1]}</span><p class="el-det">${det}</p></li>`;
     };
     const zeradas = !ELIM.zerarElimina ? [] : R.disciplinas.filter(x => x.status === 'zero'), riscos = !ELIM.zerarElimina ? [] : R.disciplinas.filter(x => x.status === 'risco');
@@ -6491,7 +6491,7 @@
     const s = document.getElementById('lat-subtitulo'); if (s) s.textContent = EDITAL.subtitulo || '';
     document.getElementById('faixa-exemplo').hidden = !EDITAL.exemplo;
     const sub = document.getElementById('el-sub');
-    if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo de ${Math.round(MINIMO_ELIMINACAO * 100)}% em algum bloco ou no total da objetiva${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
+    if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo de ${(Math.round(MINIMO_ELIMINACAO * 1000) / 10).toLocaleString("pt-BR")}% em algum bloco ou no total da objetiva${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
     if (IMAGENS.banner) document.documentElement.style.setProperty('--lat-banner', `url("${IMAGENS.banner}")`);
     if (IMAGENS.fundoCabecalho) document.getElementById('hr').style.setProperty('--hr-img', `url("${IMAGENS.fundoCabecalho}")`);
     const ola = document.getElementById('hr-ola'); if (ola) ola.textContent = EDITAL.saudacao && !MODO_DEMO ? `Olá, ${EDITAL.saudacao}.` : 'Olá.';
