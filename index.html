@@ -799,7 +799,8 @@
     .hr { --hr-acento: #f98a2b; --hr-acento-bg: rgba(249,138,43,.09); --hr-vd: #34d399; --hr-vm: #f87171; --hr-neutro: #94a3b8;
           container-type: inline-size; container-name: hr; border-radius: 18px; overflow: hidden; position: relative; isolation: isolate; color: #f8fafc;
           border: 1px solid #3a4256; border-left: 5px solid var(--hr-acento); background: #0e1116 var(--hr-img, none) center / cover; }
-    .hr::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, rgba(8,11,16,.94) 0%, rgba(8,11,16,.9) 58%, rgba(8,11,16,.86) 100%); }
+    /* véu escuro sobre a foto do cabeçalho: --hr-veu (padrão .9) pode ser mudado pelo edital em imagens.veuCabecalho */
+    .hr::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, rgba(8,11,16,calc(var(--hr-veu, .9) + .04)) 0%, rgba(8,11,16,var(--hr-veu, .9)) 58%, rgba(8,11,16,calc(var(--hr-veu, .9) - .04)) 100%); }
     .hr-in { display: grid; gap: 14px; padding: 18px; grid-template-columns: minmax(0, 1fr); }
     .hr-esq { display: grid; gap: 12px; min-width: 0; align-content: center; }
     .hr-data { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--hr-acento); display: block; }
@@ -6512,6 +6513,7 @@
     if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo de ${(Math.round(MINIMO_ELIMINACAO * 1000) / 10).toLocaleString("pt-BR")}% em algum bloco ou no total da objetiva${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
     if (IMAGENS.banner) document.documentElement.style.setProperty('--lat-banner', `url("${IMAGENS.banner}")`);
     if (IMAGENS.fundoCabecalho) document.getElementById('hr').style.setProperty('--hr-img', `url("${IMAGENS.fundoCabecalho}")`);
+    if (IMAGENS.fundoCabecalho && Number.isFinite(IMAGENS.veuCabecalho)) document.getElementById('hr').style.setProperty('--hr-veu', String(IMAGENS.veuCabecalho));
     const ola = document.getElementById('hr-ola'); if (ola) ola.textContent = EDITAL.saudacao && !MODO_DEMO ? `Olá, ${EDITAL.saudacao}.` : 'Olá.';
     const av = document.getElementById('lat-perfil');
     if (av) { if (IMAGENS.perfil) av.src = IMAGENS.perfil; else av.dispatchEvent(new Event('error')); }

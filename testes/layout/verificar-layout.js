@@ -133,11 +133,13 @@ async function verificarCena(pagina, rotulo, funcao) {
   const variantes = [
     { nome: 'sem-dados', semear: false, config: null },
     ...(args['sem-dados'] ? [] : [{ nome: 'com-dados', semear: true, config: null }]),
+    { nome: 'foto-do-edital', semear: false, config: null, so: ['painel'], soComFoto: true },
     { nome: 'foto-branca', semear: false, config: t => t.replace(/imagens: \{[^}]*\}/, `imagens: { perfil: null, banner: '${BRANCA}', fundoCabecalho: '${BRANCA}', mural: [] }`), so: ['painel'] }
   ];
   for (const v of variantes) for (const vp of VIEWPORTS) for (const tema of TEMAS) {
     const r = await A.abrir(browser, srv.url, { edital: EDITAL, largura: vp.largura, altura: vp.altura, tema, config: v.config });
     try {
+      if (v.soComFoto && !(await r.pagina.evaluate(() => !!(IMAGENS.fundoCabecalho || IMAGENS.banner)))) continue;   // edital sem foto: nada a conferir (o finally fecha)
       r.pagina.on('dialog', d => d.accept());
       // autoteste do verificador: CONTROLE_NEGATIVO=1 tira o véu escuro da foto e a checagem DEVE reprovar
       if (process.env.CONTROLE_NEGATIVO && v.nome === 'foto-branca') await r.pagina.addStyleTag({ content: '#hr::before, .lat-foto::before { display: none !important; } .hr-vidro, .hr-painel { background: transparent !important; }' });
@@ -151,12 +153,12 @@ async function verificarCena(pagina, rotulo, funcao) {
         if (cena.layout.principal) problemas.push('rolagem horizontal da área principal');
         if (cena.layout.itens.length) problemas.push('fora da tela: ' + cena.layout.itens.join('; '));
         cena.contraste.violacoes.forEach(x => problemas.push(`contraste: ${x.alvo} → ${x.resumo}`));
-        if (v.nome === 'foto-branca' && rotulo === 'painel') {
+        if ((v.nome === 'foto-branca' || v.nome === 'foto-do-edital') && rotulo === 'painel') {
           let verificados = 0;
           for (const rol of [0, 350]) {
             const px = await contrasteSobreImagem(r.pagina, rol);
             verificados += px.medidos;
-            px.ruins.forEach(x => problemas.push(`contraste sobre foto branca (rolagem ${rol}): ${x}`));
+            px.ruins.forEach(x => problemas.push(`contraste sobre ${v.nome === 'foto-branca' ? 'foto branca' : 'a foto do edital'} (rolagem ${rol}): ${x}`));
           }
           if (verificados < 10) problemas.push('contraste sobre foto: poucos textos verificados (' + verificados + ')');
           relatorioFotos.push({ id, verificados });

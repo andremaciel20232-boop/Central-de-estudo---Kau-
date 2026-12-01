@@ -115,3 +115,9 @@ test('metaSemanal: valida semanas e ganho; com ela não avisa falta de meta', ()
   const e = erros(c).join(' '); assert.match(e, /metaSemanal\.semanas/); assert.match(e, /metaSemanal\.ganho/);
   delete c.metaSemanal; assert.match(avisos(c).join(' '), /sem "meta"/);
 });
+
+test('imagens.veuCabecalho: número de 0,4 a 0,95', () => {
+  const c = exemplo(); c.imagens.veuCabecalho = 0.7; assert.deepEqual(erros(c), []);
+  c.imagens.veuCabecalho = 0.2; assert.match(erros(c).join(' '), /veuCabecalho/);
+  c.imagens.veuCabecalho = 'escuro'; assert.match(erros(c).join(' '), /veuCabecalho/);
+});

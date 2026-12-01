@@ -74,7 +74,7 @@ Define `window.EDITAIS['<id>']`. O `id` precisa ser igual ao nome do arquivo (mi
 | `depoisSimulado.regras[]` | Ajustes de horas depois de um simulado. Tipos: `bloco_baixo_transfere`, `bloco_baixo_dia_extra`, `tudo_na_meta_transfere` (exemplos em `editais/exemplo.js`). Pode ser `[]`. |
 | `incidencia` | Histórico de cobrança da banca (referência): `banca`, `fonte`, `atualizadoEm` e `unidades[]` (`disc`, `unidade`, `itens`, `questoes`, `faixa`). Hoje é documentação da análise que gera `plano.itens`; o motor não lê. |
 | `frases[]` | Frases do dia (`texto`, `ref` opcional). São escolha do cliente: troque. |
-| `imagens` | `perfil`, `banner`, `fundoCabecalho`, `mural[]`: caminhos opcionais. `null` = sem imagem. |
+| `imagens` | `perfil`, `banner`, `fundoCabecalho`, `mural[]`: caminhos opcionais. `null` = sem imagem. `veuCabecalho` (0,4 a 0,95, padrão 0,9): força do véu escuro sobre a foto do cabeçalho; menor = foto mais visível. Ao mudar, rode `npm run test:layout -- --edital=<id>`: ele confere o contraste do texto sobre a foto real. |
 | `niveis` | **Opcional.** Só se o edital precisar de outro mapeamento de níveis (seção 6). |
 
 ### `editais/ativo.js`
