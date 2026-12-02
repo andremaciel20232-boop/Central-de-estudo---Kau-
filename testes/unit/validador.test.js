@@ -121,3 +121,8 @@ test('imagens.veuCabecalho: número de 0,4 a 0,95', () => {
   c.imagens.veuCabecalho = 0.2; assert.match(erros(c).join(' '), /veuCabecalho/);
   c.imagens.veuCabecalho = 'escuro'; assert.match(erros(c).join(' '), /veuCabecalho/);
 });
+
+test('imagens.perfilTipo: avatar ou logo', () => {
+  const c = exemplo(); c.imagens.perfilTipo = 'logo'; assert.deepEqual(erros(c), []);
+  c.imagens.perfilTipo = 'quadrado'; assert.match(erros(c).join(' '), /perfilTipo/);
+});
