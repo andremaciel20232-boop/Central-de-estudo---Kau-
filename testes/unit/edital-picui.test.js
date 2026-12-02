@@ -20,6 +20,8 @@ test('a configuração é válida', () => {
 test('meta semanal ligada e foto do herói configurada e presente', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(cfg.metaSemanal)), { semanas: 3, ganho: 0.05 });
   assert.equal(cfg.imagens.fundoCabecalho, 'img/fundo-cabecalho.jpg');
+  assert.equal(cfg.imagens.perfil, 'img/logo-prefeitura.webp'); assert.equal(cfg.imagens.perfilTipo, 'logo');
+  assert.ok(fs.statSync(path.join(RAIZ, cfg.imagens.perfil)).size > 1000);
   assert.ok(fs.statSync(path.join(RAIZ, cfg.imagens.fundoCabecalho)).size > 1000);
   assert.ok(cfg.imagens.veuCabecalho >= 0.4 && cfg.imagens.veuCabecalho < 0.9, 'véu mais leve que o padrão, para a foto aparecer');
   assert.ok(cfg.disciplinas.every(d => d.meta === undefined));

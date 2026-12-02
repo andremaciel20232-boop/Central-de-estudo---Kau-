@@ -146,5 +146,5 @@
   metaSemanal: { semanas: 3, ganho: 0.05 },
   depoisSimulado: { regras: [] },
 
-  imagens: { perfil: null, banner: null, fundoCabecalho: 'img/fundo-cabecalho.jpg', veuCabecalho: 0.72, mural: [] }   // foto do herói (Painel), enviada pelo cliente; véu 0,72 = foto visível com texto legível (testado)
+  imagens: { perfil: 'img/logo-prefeitura.webp', perfilTipo: 'logo', banner: null, fundoCabecalho: 'img/fundo-cabecalho.jpg', veuCabecalho: 0.72, mural: [] }   // foto do herói (Painel), enviada pelo cliente; véu 0,72 = foto visível com texto legível (testado)
 };
