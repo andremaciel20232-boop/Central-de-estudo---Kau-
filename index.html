@@ -190,7 +190,8 @@
     :root { --contorno-dia: #e5e7eb; } body.light-mode { --contorno-dia: #64748b; }
     .card-dia { border-color: var(--contorno-dia); }
     /* fotos: foto larga no cabeçalho, foto alta no bloco lateral, com véu escuro nos dois temas */
-    .lat-foto { background: linear-gradient(180deg, rgba(19,22,28,.74) 0%, rgba(19,22,28,.84) 100%), var(--lat-banner, linear-gradient(transparent, transparent)) center top / cover, #13161c; min-height: 220px; justify-content: center; }
+    /* véu sobre o banner da barra lateral: --lat-veu (padrão .79) pode ser mudado pelo edital em imagens.veuBanner */
+    .lat-foto { background: linear-gradient(180deg, rgba(19,22,28,calc(var(--lat-veu, .79) - .05)) 0%, rgba(19,22,28,calc(var(--lat-veu, .79) + .05)) 100%), var(--lat-banner, linear-gradient(transparent, transparent)) center top / cover, #13161c; min-height: 220px; justify-content: center; }
     .lat-foto h1 { color: #f1f5f9; } .lat-foto p { color: #cbd5e1; }
     .lat-avatar { width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: #0f172a; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.4); flex: none; }
     .lat-avatar img { width: 100%; height: 100%; object-fit: cover; } .lat-avatar img.logo-fallback { object-fit: contain; padding: 6px; }
@@ -6515,6 +6516,7 @@
     const sub = document.getElementById('el-sub');
     if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo de ${(Math.round(MINIMO_ELIMINACAO * 1000) / 10).toLocaleString("pt-BR")}% em algum bloco ou no total da objetiva${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
     if (IMAGENS.banner) document.documentElement.style.setProperty('--lat-banner', `url("${IMAGENS.banner}")`);
+    if (IMAGENS.banner && Number.isFinite(IMAGENS.veuBanner)) document.documentElement.style.setProperty('--lat-veu', String(IMAGENS.veuBanner));
     if (IMAGENS.fundoCabecalho) document.getElementById('hr').style.setProperty('--hr-img', `url("${IMAGENS.fundoCabecalho}")`);
     if (IMAGENS.fundoCabecalho && Number.isFinite(IMAGENS.veuCabecalho)) document.getElementById('hr').style.setProperty('--hr-veu', String(IMAGENS.veuCabecalho));
     const ola = document.getElementById('hr-ola'); if (ola) ola.textContent = EDITAL.saudacao && !MODO_DEMO ? `Olá, ${EDITAL.saudacao}.` : 'Olá.';
