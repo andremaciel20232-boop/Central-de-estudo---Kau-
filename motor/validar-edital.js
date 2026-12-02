@@ -159,6 +159,7 @@
       else {
         ['perfil', 'banner', 'fundoCabecalho'].forEach(function (k) { if (im[k] !== undefined && im[k] !== null && !(typeof im[k] === 'string' && CAMINHO.test(im[k]))) e.push('imagens.' + k + ': caminho relativo simples (ex.: "img/perfil.png") ou null.'); });
         if (im.perfilTipo !== undefined && im.perfilTipo !== 'avatar' && im.perfilTipo !== 'logo') e.push('imagens.perfilTipo: "avatar" (foto redonda, padrão) ou "logo" (logotipo inteiro em fundo branco).');
+        if (im.veuBanner !== undefined && !(ehNumero(im.veuBanner) && im.veuBanner >= 0.05 && im.veuBanner <= 0.9)) e.push('imagens.veuBanner: número de 0,05 a 0,9 (véu escuro sobre o banner da barra lateral; menor = banner mais visível).');
         if (im.veuCabecalho !== undefined && !(ehNumero(im.veuCabecalho) && im.veuCabecalho >= 0.4 && im.veuCabecalho <= 0.95)) e.push('imagens.veuCabecalho: número de 0,4 a 0,95 (quanto menor, mais a foto aparece; confira o contraste com npm run test:layout).');
         if (im.mural !== undefined && !(Array.isArray(im.mural) && im.mural.length <= 4 && im.mural.every(function (c) { return typeof c === 'string' && CAMINHO.test(c); }))) e.push('imagens.mural: até 4 caminhos relativos simples.');
       }

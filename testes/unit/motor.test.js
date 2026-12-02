@@ -385,6 +385,13 @@ test('logotipo no painel lateral: perfilTipo "logo" mostra inteiro, quadrado e e
   await com({ config: cfg('') }, async p => assert.equal(await p.evaluate(() => document.querySelector('.lat-avatar').classList.contains('lat-avatar--logo')), false));
 });
 
+test('banner da barra lateral: véu padrão e imagens.veuBanner', async () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
+  const cfg = v => t => t.replace('banner: null,', `banner: '${png}', ${v ? `veuBanner: ${v}, ` : ''}`);
+  await com({ config: cfg(0) }, async p => assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--lat-veu')), ''));
+  await com({ config: cfg(0.25) }, async (p, r) => { assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--lat-veu')), '0.25'); semErros(r); });
+});
+
 test('configuração com 3 blocos de 1 disciplina: gráfico e legenda acompanham os blocos', async () => {
   // reorganiza o exemplo em 3 blocos de 1 disciplina cada
   const r = await A.abrir(T.browser, T.base, { config: t => t.replace(/blocos: \[[\s\S]*?\n  \],/, "blocos: [ { id: 'b1', nome: 'Bloco I', discs: ['portugues'] }, { id: 'b2', nome: 'Bloco II', discs: ['matematica'] }, { id: 'b3', nome: 'Bloco III', discs: ['legislacao'] } ],").replace(/depoisSimulado: \{[\s\S]*?\n  \},\n/, 'depoisSimulado: { regras: [] },\n') });

@@ -126,3 +126,8 @@ test('imagens.perfilTipo: avatar ou logo', () => {
   const c = exemplo(); c.imagens.perfilTipo = 'logo'; assert.deepEqual(erros(c), []);
   c.imagens.perfilTipo = 'quadrado'; assert.match(erros(c).join(' '), /perfilTipo/);
 });
+
+test('imagens.veuBanner: de 0,05 a 0,9', () => {
+  const c = exemplo(); c.imagens.veuBanner = 0.2; assert.deepEqual(erros(c), []);
+  c.imagens.veuBanner = 0.95; assert.match(erros(c).join(' '), /veuBanner/);
+});
