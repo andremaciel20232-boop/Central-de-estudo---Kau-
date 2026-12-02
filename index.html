@@ -194,6 +194,8 @@
     .lat-foto h1 { color: #f1f5f9; } .lat-foto p { color: #cbd5e1; }
     .lat-avatar { width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: #0f172a; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.4); flex: none; }
     .lat-avatar img { width: 100%; height: 100%; object-fit: cover; } .lat-avatar img.logo-fallback { object-fit: contain; padding: 6px; }
+    /* imagens.perfilTipo = 'logo': logotipo quadrado em fundo branco, inteiro (sem recorte redondo) */
+    .lat-avatar.lat-avatar--logo { width: 132px; height: 132px; border-radius: 18px; background: #fff; border-color: rgba(255,255,255,.9); } .lat-avatar--logo img { object-fit: contain; padding: 8px; }
     /* estrela e peso */
     .edt-estrela { width: 24px; height: 24px; border-radius: 7px; display: inline-grid; place-items: center; border: 0; cursor: pointer; color: var(--estrela); background: var(--estrela-fundo); padding: 0; flex: none; }
     span.edt-estrela { cursor: default; }
@@ -635,6 +637,7 @@
       .lat-barra .lat-foto { min-height: 0; padding: 12px 6px; background: var(--bg-panel); }
       .lat-barra .lat-foto > div:last-child { display: none; }
       .lat-barra .lat-avatar { width: 46px; height: 46px; border-width: 2px; }
+      .lat-barra .lat-avatar.lat-avatar--logo { width: 46px; height: 46px; border-radius: 12px; } .lat-avatar--logo img { padding: 3px; }
       .lat-barra .lat-nav { padding: 8px 6px; }
       .lat-barra .lat-reg { flex-direction: column; justify-content: center; gap: 3px; padding: 8px 2px; min-height: 60px; text-align: center; font-size: 11px; line-height: 1.15; }
       .lat-barra .lat-reg i { width: auto; font-size: 19px; }
@@ -6516,7 +6519,10 @@
     if (IMAGENS.fundoCabecalho && Number.isFinite(IMAGENS.veuCabecalho)) document.getElementById('hr').style.setProperty('--hr-veu', String(IMAGENS.veuCabecalho));
     const ola = document.getElementById('hr-ola'); if (ola) ola.textContent = EDITAL.saudacao && !MODO_DEMO ? `Olá, ${EDITAL.saudacao}.` : 'Olá.';
     const av = document.getElementById('lat-perfil');
-    if (av) { if (IMAGENS.perfil) av.src = IMAGENS.perfil; else av.dispatchEvent(new Event('error')); }
+    if (av) {
+      if (IMAGENS.perfil) { av.src = IMAGENS.perfil; if (IMAGENS.perfilTipo === 'logo') { av.parentElement.classList.add('lat-avatar--logo'); av.alt = 'Logotipo'; } }
+      else av.dispatchEvent(new Event('error'));
+    }
   }
   function iniciarApp() {
     aplicarIdentidadeDoEdital();

@@ -375,6 +375,16 @@ test('véu da foto do cabeçalho: padrão 0,9; o edital pode mudar em imagens.ve
   await com({ config: cfg(0.7) }, async (p, r) => { assert.equal(await p.evaluate(() => document.getElementById('hr').style.getPropertyValue('--hr-veu')), '0.7'); semErros(r); });
 });
 
+test('logotipo no painel lateral: perfilTipo "logo" mostra inteiro, quadrado e em fundo branco', async () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
+  const cfg = tipo => t => t.replace('imagens: { perfil: null,', `imagens: { perfil: '${png}', ${tipo ? `perfilTipo: '${tipo}', ` : ''}`);
+  await com({ config: cfg('logo') }, async (p, r) => {
+    const d = await p.evaluate(() => { const a = document.querySelector('.lat-avatar'), cs = getComputedStyle(a), i = a.querySelector('img'); return { logo: a.classList.contains('lat-avatar--logo'), w: a.getBoundingClientRect().width, h: a.getBoundingClientRect().height, bg: cs.backgroundColor, fit: getComputedStyle(i).objectFit, alt: i.alt }; });
+    assert.deepEqual(d, { logo: true, w: 132, h: 132, bg: 'rgb(255, 255, 255)', fit: 'contain', alt: 'Logotipo' }); semErros(r);
+  });
+  await com({ config: cfg('') }, async p => assert.equal(await p.evaluate(() => document.querySelector('.lat-avatar').classList.contains('lat-avatar--logo')), false));
+});
+
 test('configuração com 3 blocos de 1 disciplina: gráfico e legenda acompanham os blocos', async () => {
   // reorganiza o exemplo em 3 blocos de 1 disciplina cada
   const r = await A.abrir(T.browser, T.base, { config: t => t.replace(/blocos: \[[\s\S]*?\n  \],/, "blocos: [ { id: 'b1', nome: 'Bloco I', discs: ['portugues'] }, { id: 'b2', nome: 'Bloco II', discs: ['matematica'] }, { id: 'b3', nome: 'Bloco III', discs: ['legislacao'] } ],").replace(/depoisSimulado: \{[\s\S]*?\n  \},\n/, 'depoisSimulado: { regras: [] },\n') });
