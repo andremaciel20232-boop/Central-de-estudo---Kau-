@@ -1086,7 +1086,7 @@
               <div>
                 <div class="hr-linha-topo"><span class="hr-data" id="hr-data"></span><button type="button" class="hr-tema" id="hr-tema" onclick="toggleTheme()" aria-label="Alternar tema (claro e escuro)"><svg aria-hidden="true"><use href="#hr-sol" id="hr-tema-uso"/></svg></button></div>
                 <h2 class="hr-ola" id="hr-ola">Olá.</h2>
-                <p class="hr-frase">Constância vence a pressa: um passo por dia até a prova.</p>
+                <p class="hr-frase" id="hr-frase">Constância vence a pressa: um passo por dia até a prova.</p>
               </div>
               <div class="hr-seq"><div class="hr-painel" id="hr-painel"></div></div>
             </div>
@@ -1094,6 +1094,7 @@
               <div class="hr-vidro hr-cont" id="hr-cont"><span class="hr-lbl" id="hr-dias-rot">Faltam</span><span class="hr-n" id="hr-dias">--</span><span class="hr-lbl" id="hr-dias-txt">dias para a prova</span><span class="hr-apoio hr-prova" id="hr-prova-txt"></span><button type="button" class="hr-lk" id="hr-prova-btn" onclick="abrirEditarProva()" aria-expanded="false" aria-controls="hr-prova-ed"><i class="fa-solid fa-pen" aria-hidden="true"></i> <span>Alterar data</span></button></div>
               <form class="hr-vidro hr-prova-ed" id="hr-prova-ed" hidden onsubmit="salvarDataProva(event)">
                 <label class="hr-lbl" for="hr-prova-in">Data da prova</label>
+                <p class="hr-apoio" id="hr-prova-dica">Data provisória: quando o edital com a data oficial for publicado, informe-a aqui. Ela deixa de aparecer como provisória.</p>
                 <input type="date" id="hr-prova-in" class="ms-campo" required>
                 <div class="hr-ed-bt"><button type="submit" class="ms-bt pri">Salvar</button><button type="button" class="ms-bt" onclick="limparDataProva()">Limpar data</button><button type="button" class="ms-bt" onclick="fecharEditarProva()">Cancelar</button></div>
               </form>
@@ -2507,6 +2508,8 @@
   }
 
   // ---- Herói do Dashboard (só leitura: usa registros, histórico diário e edital já salvos) ----
+  // Data provisória (EDITAL.dataProvisoria): vale até a pessoa confirmar a data do edital publicado (preferencias.dataProvaConfirmada)
+  function preferenciasDataConfirmada() { return !!preferencias.dataProvaConfirmada; }
   function dataProvaAtual() {
     const v = preferencias.dataProva;
     if (v === undefined || v === null) return DATA_PROVA;
@@ -2535,6 +2538,7 @@
     ev.preventDefault();
     const v = document.getElementById('hr-prova-in').value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    preferencias.dataProvaConfirmada = true;   // salvar a data = confirmar com o edital (tira o selo "provisória")
     definirDataProva(v); fecharEditarProva();
   }
   function limparDataProva() { definirDataProva(''); fecharEditarProva(); }
@@ -2544,7 +2548,10 @@
   // Disciplina sem questões registradas fica fora da conta ("sem dados"). Só leitura: grava apenas a opção ligar/desligar.
   // =====================================================================
   const MINIMO_ELIMINACAO = ELIM.minimo;
-  const BLOCOS_PROVA = EDITAL.blocos.map(b => ({ id: b.id, nome: b.nome, discs: [...b.discs] }));
+  const BLOCOS_PROVA = EDITAL.blocos.map(b => ({ id: b.id, nome: b.nome, discs: [...b.discs], minimoPontos: Number.isFinite(b.minimoPontos) ? b.minimoPontos : null }));
+  // Mínimo por bloco e no total em PONTOS (ex.: 10 de 50 em P1): se houver, vale no lugar da fração "minimo"
+  const MINIMO_TOTAL_PONTOS = Number.isFinite(ELIM.minimoTotalPontos) ? ELIM.minimoTotalPontos : null;
+  const TEM_MINIMO_EM_PONTOS = BLOCOS_PROVA.some(b => b.minimoPontos !== null) || MINIMO_TOTAL_PONTOS !== null;   // true: os mínimos são em pontos (ex.: Cebraspe)
   // Questões da prova objetiva por disciplina e pontos por questão (EDITAL.disciplinas). O Montar ciclo pode alterar; sem alteração valem estes valores.
   const QUESTOES_PADRAO = Object.fromEntries(EDITAL.disciplinas.map(d => [d.id, d.questoes]));
   const PONTOS_PADRAO = Object.fromEntries(EDITAL.disciplinas.map(d => [d.id, Number.isFinite(d.pontosPorQuestao) ? d.pontosPorQuestao : 1]));
@@ -2568,12 +2575,13 @@
       porDisc[d.id] = { nome: d.nome, pontos: pontosDaDisciplina(d.id), q: questoesDaProva(d.id), ac, tot, taxa: tot > 0 ? Math.min(1, ac / tot) : null };
     });
     const soma = l => l.reduce((a, b) => a + b, 0);
-    const resumir = (nome, ids) => {
+    const resumir = (nome, ids, minPts = null) => {
       const ds = ids.map(i => porDisc[i]).filter(Boolean), com = ds.filter(d => d.taxa !== null && d.pontos > 0);
       const pontosCom = soma(com.map(d => d.pontos)), pct = pontosCom > 0 ? soma(com.map(d => d.taxa * d.pontos)) / pontosCom : null;
       const pontos = soma(ds.map(d => d.pontos));
-      return { nome, pontos, minimo: pontos * MINIMO_ELIMINACAO, pct, comDados: com.length, total: ds.length, semDados: ds.filter(d => d.taxa === null).map(d => d.nome),
-        status: pct === null ? 'sem' : (pct * 100 < MINIMO_ELIMINACAO * 100 - 1e-9 ? 'abaixo' : 'ok') };
+      const frac = minPts !== null && pontos > 0 ? minPts / pontos : MINIMO_ELIMINACAO;   // mínimo desta linha, como fração dos pontos
+      return { nome, pontos, frac, minimo: pontos * frac, pct, comDados: com.length, total: ds.length, semDados: ds.filter(d => d.taxa === null).map(d => d.nome),
+        status: pct === null ? 'sem' : (pct * 100 < frac * 100 - 1e-9 ? 'abaixo' : 'ok') };
     };
     // Regra de eliminação por zerar (EDITAL.eliminacao.zerarElimina): quem zera uma área de conhecimento é eliminado. Cada disciplina conta como uma área
     // (leitura mais exigente). Zerada = questões feitas sem nenhum acerto. Em risco = projeção abaixo de 1 ponto ou chance de zerar de 10% ou mais.
@@ -2584,7 +2592,7 @@
       return { nome: d.nome, bloco: b.nome, pontos: d.pontos, ac: d.ac, tot: d.tot, proj, pz, status: d.taxa === null ? 'sem' : d.ac === 0 ? 'zero' : (proj < 1 - 1e-9 || pz >= 0.10) ? 'risco' : 'ok' };
     }));
     const comPz = !ELIM.zerarElimina ? [] : disciplinas.filter(x => x.pz !== null), chanceAlguma = comPz.length ? 1 - comPz.reduce((a, x) => a * (1 - x.pz), 1) : null;
-    return { blocos: BLOCOS_PROVA.map(b => resumir(b.nome, b.discs)), total: resumir('Total da objetiva', BLOCOS_PROVA.flatMap(b => b.discs)), disciplinas, chanceAlguma,
+    return { blocos: BLOCOS_PROVA.map(b => resumir(b.nome, b.discs, b.minimoPontos)), total: resumir('Total da objetiva', BLOCOS_PROVA.flatMap(b => b.discs), MINIMO_TOTAL_PONTOS), disciplinas, chanceAlguma,
       fonte: usados.length ? { tipo: 'simulados', n: usados.length } : { tipo: 'topicos' } };
   }
   // =====================================================================
@@ -2716,13 +2724,13 @@
     const R = calcularEliminacao(), todas = [...R.blocos, R.total], abaixo = todas.filter(x => x.status === 'abaixo'), temDados = todas.some(x => x.status !== 'sem');
     const nf = (v, d = 1) => v.toLocaleString('pt-BR', { maximumFractionDigits: d });
     const aviso = abaixo.length
-      ? `<div class="mc-aviso ruim" id="el-aviso" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span><b>Atenção:</b> pelo seu desempenho registrado, ${abaixo.length === 1 ? 'este item está' : 'estes itens estão'} abaixo do mínimo de ${nf(MINIMO_ELIMINACAO * 100, 1)}%: ${abaixo.map(x => esc(x.nome)).join(', ')}.</span></div>`
-      : temDados ? `<div class="mc-aviso ok" id="el-aviso" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Nenhum bloco nem o total da objetiva está abaixo de ${nf(MINIMO_ELIMINACAO * 100, 1)}% pelo desempenho registrado até agora.</span></div>`
+      ? `<div class="mc-aviso ruim" id="el-aviso" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span><b>Atenção:</b> pelo seu desempenho registrado, ${abaixo.length === 1 ? 'este item está' : 'estes itens estão'} abaixo do mínimo: ${abaixo.map(x => esc(x.nome)).join(', ')}.</span></div>`
+      : temDados ? `<div class="mc-aviso ok" id="el-aviso" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Nenhum bloco nem o total da objetiva está abaixo do mínimo pelo desempenho registrado até agora.</span></div>`
       : `<div class="mc-aviso" id="el-aviso" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Ainda não há questões registradas. Em Registrar Estudo, informe acertos e total de questões para calcular a projeção.</span></div>`;
-    const rot = { abaixo: ['fa-triangle-exclamation', `Abaixo de ${nf(MINIMO_ELIMINACAO * 100, 1)}%`], ok: ['fa-circle-check', `Acima de ${nf(MINIMO_ELIMINACAO * 100, 1)}%`], sem: ['fa-circle-minus', 'Sem dados'] };
+    const rot = { abaixo: ['fa-triangle-exclamation', 'Abaixo do mínimo'], ok: ['fa-circle-check', 'Acima do mínimo'], sem: ['fa-circle-minus', 'Sem dados'] };
     const lin = (x, eTotal) => {
       const det = x.status === 'sem' ? `Mínimo ${nf(x.minimo)} de ${nf(x.pontos)} pts. Registre questões das disciplinas para estimar.`
-        : `Acerto estimado ${nf(x.pct * 100)}% · mínimo ${nf(x.minimo)} de ${nf(x.pontos)} pts (${nf(MINIMO_ELIMINACAO * 100, 1)}%) · folga estimada ${nf(x.pct * x.pontos - x.minimo)} pts · dados em ${x.comDados} de ${x.total} disciplinas${x.semDados.length ? `. Sem dados: ${esc(x.semDados.join(', '))}` : ''}`;
+        : `Acerto estimado ${nf(x.pct * 100)}% · mínimo ${nf(x.minimo)} de ${nf(x.pontos)} pts (${nf(x.frac * 100, 1)}%) · folga estimada ${nf(x.pct * x.pontos - x.minimo)} pts · dados em ${x.comDados} de ${x.total} disciplinas${x.semDados.length ? `. Sem dados: ${esc(x.semDados.join(', '))}` : ''}`;
       return `<li class="el-lin ${x.status}${eTotal ? ' total' : ''}"><p class="el-nome">${esc(x.nome)}</p><span class="el-sel ${x.status}"><i class="fa-solid ${rot[x.status][0]}" aria-hidden="true"></i>${rot[x.status][1]}</span><p class="el-det">${det}</p></li>`;
     };
     const zeradas = !ELIM.zerarElimina ? [] : R.disciplinas.filter(x => x.status === 'zero'), riscos = !ELIM.zerarElimina ? [] : R.disciplinas.filter(x => x.status === 'risco');
@@ -3057,7 +3065,7 @@
     const dp = dataProvaAtual(), diff = diasParaProva();
     document.getElementById('hr-cont').classList.toggle('sem-data', !dp);
     document.getElementById('hr-dias-rot').textContent = dp ? 'Faltam' : 'Data da prova';
-    document.getElementById('hr-prova-txt').textContent = (EDITAL.rotuloProva ? EDITAL.rotuloProva + ' · ' : '') + (dp ? formatarDataBR(dp) : 'data a definir');
+    document.getElementById('hr-prova-txt').textContent = (EDITAL.rotuloProva ? EDITAL.rotuloProva + ' · ' : '') + (dp ? formatarDataBR(dp) : 'data a definir') + (EDITAL.dataProvisoria && dp && !preferenciasDataConfirmada() ? ' · provisória' : '');
     document.getElementById('hr-dias').textContent = dp ? (diff > 0 ? diff : 0) : 'A definir';
     document.getElementById('hr-dias-txt').textContent = !dp ? 'Toque em Definir data' : diff > 1 ? 'dias para a prova' : diff === 1 ? 'dia para a prova' : 'A prova chegou!';
     document.querySelector('#hr-prova-btn span').textContent = dp ? 'Alterar data' : 'Definir data';
@@ -6513,12 +6521,14 @@
     const t = document.getElementById('lat-titulo'); if (t) t.textContent = EDITAL.titulo || 'Central de Estudos';
     const s = document.getElementById('lat-subtitulo'); if (s) s.textContent = EDITAL.subtitulo || '';
     document.getElementById('faixa-exemplo').hidden = !EDITAL.exemplo;
+    const dica = document.getElementById('hr-prova-dica'); if (dica) dica.hidden = !EDITAL.dataProvisoria;
     const sub = document.getElementById('el-sub');
-    if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo de ${(Math.round(MINIMO_ELIMINACAO * 1000) / 10).toLocaleString("pt-BR")}% em algum bloco ou no total da objetiva${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
+    if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo ${TEM_MINIMO_EM_PONTOS ? 'do mínimo de algum bloco ou do total da objetiva' : 'de ' + (Math.round(MINIMO_ELIMINACAO * 1000) / 10).toLocaleString('pt-BR') + '% em algum bloco ou no total da objetiva'}${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;
     if (IMAGENS.banner) document.documentElement.style.setProperty('--lat-banner', `url("${IMAGENS.banner}")`);
     if (IMAGENS.banner && Number.isFinite(IMAGENS.veuBanner)) document.documentElement.style.setProperty('--lat-veu', String(IMAGENS.veuBanner));
     if (IMAGENS.fundoCabecalho) document.getElementById('hr').style.setProperty('--hr-img', `url("${IMAGENS.fundoCabecalho}")`);
     if (IMAGENS.fundoCabecalho && Number.isFinite(IMAGENS.veuCabecalho)) document.getElementById('hr').style.setProperty('--hr-veu', String(IMAGENS.veuCabecalho));
+    const fh = document.getElementById('hr-frase'); if (fh && EDITAL.fraseHeroi) fh.textContent = EDITAL.fraseHeroi;
     const ola = document.getElementById('hr-ola'); if (ola) ola.textContent = EDITAL.saudacao && !MODO_DEMO ? `Olá, ${EDITAL.saudacao}.` : 'Olá.';
     const av = document.getElementById('lat-perfil');
     if (av) {

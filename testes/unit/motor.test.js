@@ -401,3 +401,14 @@ test('configuração com 3 blocos de 1 disciplina: gráfico e legenda acompanham
     semErros(r);
   } finally { await r.fechar(); }
 });
+
+test('mínimo por bloco em pontos (Cebraspe): bloco com mínimo de 12 pts e total com 15 pts', () => com({ config: t => t.replace("{ id: 'b1', nome: 'Bloco I', discs: ['portugues', 'matematica'] },", "{ id: 'b1', nome: 'Bloco I', discs: ['portugues', 'matematica'], minimoPontos: 12 },").replace("minimo: 0.30,", "minimo: 0.30, minimoTotalPontos: 15,") }, async (p, r) => {
+  // Português 10 q = 10 pts; Matemática 10 q = 10 pts (bloco I = 20 pts, mínimo 12 = 60%). Legislação 5 q x 2 pts = 10 pts. Total = 30 pts, mínimo 15 = 50%.
+  await p.evaluate(() => { simulados = [{ id: 'a', rotulo: 'S1', data: '2026-11-30', acertos: { portugues: 7, matematica: 4, legislacao: 3 } }]; });
+  const R = await p.evaluate(() => { const x = calcularEliminacao(); return { b1: [x.blocos[0].pontos, x.blocos[0].frac, x.blocos[0].minimo, x.blocos[0].pct, x.blocos[0].status], total: [x.total.pontos, x.total.frac, x.total.minimo, x.total.pct, x.total.status] }; });
+  assert.equal(R.b1[0], 20); assert.ok(Math.abs(R.b1[1] - 0.6) < 1e-9); assert.equal(R.b1[2], 12);
+  assert.ok(Math.abs(R.b1[3] - 0.55) < 1e-9); assert.equal(R.b1[4], 'abaixo');   // 11 de 20 pts: abaixo do mínimo de 12
+  assert.equal(R.total[0], 30); assert.ok(Math.abs(R.total[1] - 0.5) < 1e-9); assert.equal(R.total[2], 15);
+  assert.ok(Math.abs(R.total[3] - 17 / 30) < 1e-9); assert.equal(R.total[4], 'ok');   // 17 de 30 pts: acima de 15
+  semErros(r);
+}));

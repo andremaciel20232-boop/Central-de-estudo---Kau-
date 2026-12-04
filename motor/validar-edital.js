@@ -41,6 +41,8 @@
     else if (idDoArquivo && cfg.id !== idDoArquivo) e.push('id "' + cfg.id + '" difere do nome do arquivo "' + idDoArquivo + '".');
     if (cfg.esquema !== 1) e.push('esquema: precisa ser 1 (versão do formato desta configuração).');
     ['titulo', 'subtitulo', 'rotuloProva', 'banca', 'saudacao'].forEach(function (k) { if (cfg[k] !== undefined && typeof cfg[k] !== 'string') e.push(k + ': precisa ser texto.'); });
+    if (cfg.fraseHeroi !== undefined && typeof cfg.fraseHeroi !== 'string') e.push('fraseHeroi: texto.');
+    if (cfg.dataProvisoria !== undefined && typeof cfg.dataProvisoria !== 'boolean') e.push('dataProvisoria: true ou false.');
     if (typeof cfg.saudacao === 'string' && cfg.saudacao.length > 60) e.push('saudacao: até 60 letras.');
     if (cfg.exemplo !== undefined && typeof cfg.exemplo !== 'boolean') e.push('exemplo: precisa ser true ou false.');
     var dp = cfg.dataProvaPadrao;
@@ -88,6 +90,7 @@
       if (!/^[a-z0-9_]+$/.test(String(b.id || ''))) e.push(r + '.id: letras minúsculas, números e "_".'); else if (ids[b.id]) e.push(r + '.id "' + b.id + '" repetido.'); else ids[b.id] = b;
       if (!ehTexto(b.nome)) e.push(r + ': falta o nome.');
       if (!Array.isArray(b.discs) || !b.discs.length) { e.push(r + '.discs: liste as disciplinas do bloco.'); return; }
+      if (b.minimoPontos !== undefined && !(ehNumero(b.minimoPontos) && b.minimoPontos >= 0)) e.push(r + '.minimoPontos: número (pontos mínimos do bloco).');
       b.discs.forEach(function (id) { if (!porId[id]) e.push(r + ': a disciplina "' + id + '" não existe em disciplinas.'); uso[id] = (uso[id] || 0) + 1; });
     });
     Object.keys(porId).forEach(function (id) {
@@ -100,6 +103,7 @@
       var el = cfg.eliminacao;
       if (!ehObj(el)) e.push('eliminacao: precisa ser um objeto.');
       else {
+        if (el.minimoTotalPontos !== undefined && !(ehNumero(el.minimoTotalPontos) && el.minimoTotalPontos >= 0)) e.push('eliminacao.minimoTotalPontos: número (pontos mínimos no total).');
         if (el.minimo !== undefined && !(ehNumero(el.minimo) && el.minimo > 0 && el.minimo < 1)) e.push('eliminacao.minimo: fração entre 0 e 1 (ex.: 0.30 = 30%).');
         if (el.zerarElimina !== undefined && typeof el.zerarElimina !== 'boolean') e.push('eliminacao.zerarElimina: true ou false.');
         if (el.textoZerar !== undefined && typeof el.textoZerar !== 'string') e.push('eliminacao.textoZerar: texto.');
