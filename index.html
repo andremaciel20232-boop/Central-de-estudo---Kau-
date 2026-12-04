@@ -1010,6 +1010,7 @@
     .mc-lin .pd-rot { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
     .mc-lin .pd-nada { font-size: 12px; color: var(--text-secondary); }
     #faixa-exemplo[hidden], #ci[hidden] { display: none !important; } #faixa-exemplo i { margin-top: 2px; } #faixa-exemplo span { min-width: 0; }
+    .sm-par { display: flex; gap: 6px; } .sm-par input { width: 84px; min-width: 0; }
     /* configuração inicial: nível 0 a 4 por disciplina (alvos de toque de 44 px) */
     .ci-acoes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
     .pl-niv { border: 0; margin: 0; padding: 8px 0; min-width: 0; display: grid; gap: 6px; border-top: 1px solid var(--border-color); }
@@ -1604,6 +1605,7 @@
             <input type="number" id="modal-totais" class="w-full bg-card border border-theme rounded-lg p-2.5 text-sm text-main outline-none" placeholder="0">
           </div>
         </div>
+        <p class="text-[12px] text-sec" id="modal-dica-liquida" hidden>Nesta prova o item errado desconta um certo: no alerta de eliminação, o que não foi certo conta como errado. Use "Total feito" só com os itens que você respondeu.</p>
         <label class="flex items-center gap-2 text-xs text-sec cursor-pointer pt-1">
           <input type="checkbox" id="modal-marcar-concluido" class="w-4 h-4 accent-emerald-500">
           <span>Marcar este tópico como concluído no edital</span>
@@ -2547,6 +2549,14 @@
   // Projeção = % de acerto registrado nos tópicos da disciplina (acertos ÷ questões feitas) × pontos da disciplina na prova.
   // Disciplina sem questões registradas fica fora da conta ("sem dados"). Só leitura: grava apenas a opção ligar/desligar.
   // =====================================================================
+  // Pontuação líquida (EDITAL.pontuacao.erroDesconta): o item errado desconta um item certo (Cebraspe: certo +1, errado −1, branco 0).
+  // O simulado guarda "acertos" (certos) e "erros" por disciplina; a nota de cada disciplina é certos − errados e entra em tudo (alerta, metas, gráfico).
+  const PONT = { erroDesconta: !!(EDITAL.pontuacao && EDITAL.pontuacao.erroDesconta) };
+  function notaSimulado(s, id) {
+    const a = s && s.acertos && s.acertos[id]; if (!Number.isFinite(a)) return null;
+    const e = PONT.erroDesconta && s.erros && Number.isFinite(s.erros[id]) ? s.erros[id] : 0;
+    return a - e;
+  }
   const MINIMO_ELIMINACAO = ELIM.minimo;
   const BLOCOS_PROVA = EDITAL.blocos.map(b => ({ id: b.id, nome: b.nome, discs: [...b.discs], minimoPontos: Number.isFinite(b.minimoPontos) ? b.minimoPontos : null }));
   // Mínimo por bloco e no total em PONTOS (ex.: 10 de 50 em P1): se houver, vale no lugar da fração "minimo"
@@ -2570,9 +2580,9 @@
     const porDisc = {}, usados = simuladosOrdenados().slice(-3);
     meusDados.forEach(d => {
       let ac = 0, tot = 0;
-      if (usados.length) usados.forEach(s => { const a = s.acertos && s.acertos[d.id]; if (Number.isFinite(a)) { ac += a; tot += questoesDaProva(d.id); } });
-      else percorrerNos(d.topicos, n => { ac += n.acertos || 0; tot += n.totais || 0; });
-      porDisc[d.id] = { nome: d.nome, pontos: pontosDaDisciplina(d.id), q: questoesDaProva(d.id), ac, tot, taxa: tot > 0 ? Math.min(1, ac / tot) : null };
+      if (usados.length) usados.forEach(s => { const a = notaSimulado(s, d.id); if (Number.isFinite(a)) { ac += a; tot += questoesDaProva(d.id); } });
+      else percorrerNos(d.topicos, n => { ac += PONT.erroDesconta ? 2 * (n.acertos || 0) - (n.totais || 0) : (n.acertos || 0); tot += n.totais || 0; });   // por tópico: o que não foi certo conta como errado
+      porDisc[d.id] = { nome: d.nome, pontos: pontosDaDisciplina(d.id), q: questoesDaProva(d.id), ac, tot, taxa: tot > 0 ? Math.max(-1, Math.min(1, ac / tot)) : null };
     });
     const soma = l => l.reduce((a, b) => a + b, 0);
     const resumir = (nome, ids, minPts = null) => {
@@ -2608,7 +2618,7 @@
   // lista = simulados em ordem. Devolve { media: média da última semana, atual: meta da última semana (ou null), proxima: meta da próxima semana, semanas: n }
   function metaSemanalDe(discId, q, lista) {
     const porSemana = {};
-    lista.forEach(sm => { const a = sm.acertos && sm.acertos[discId]; if (Number.isFinite(a)) (porSemana[semanaDe(sm.data || hojeISO())] = porSemana[semanaDe(sm.data || hojeISO())] || []).push(a); });
+    lista.forEach(sm => { const a = notaSimulado(sm, discId); if (Number.isFinite(a)) (porSemana[semanaDe(sm.data || hojeISO())] = porSemana[semanaDe(sm.data || hojeISO())] || []).push(a); });
     const chaves = Object.keys(porSemana).sort(), mm = l => l.reduce((a, b) => a + b, 0) / l.length, serie = chaves.map(k => mm(porSemana[k]));
     const ultimaSemana = lista.length ? semanaDe((lista[lista.length - 1].data) || hojeISO()) : null, ganho = META_SEMANAL.ganho * q;
     const temUltima = chaves.length && chaves[chaves.length - 1] === ultimaSemana, anteriores = (temUltima ? serie.slice(0, -1) : serie).slice(-META_SEMANAL.semanas);
@@ -2616,7 +2626,7 @@
   }
   const SIM_META = Object.fromEntries(EDITAL.disciplinas.filter(d => Number.isFinite(d.meta)).map(d => [d.id, d.meta]));
   // base da subida da meta: média dos (até) 3 primeiros simulados registrados pela própria pessoa
-  function simBase() { const m = {}, ini = simuladosOrdenados().slice(0, 3), n = ini.length || 1; ini.forEach(s => Object.entries(s.acertos || {}).forEach(([id, v]) => { if (Number.isFinite(v)) m[id] = (m[id] || 0) + v / n; })); return m; }
+  function simBase() { const m = {}, ini = simuladosOrdenados().slice(0, 3), n = ini.length || 1; ini.forEach(s => Object.keys(s.acertos || {}).forEach(id => { const v = notaSimulado(s, id); if (Number.isFinite(v)) m[id] = (m[id] || 0) + v / n; })); return m; }
   function simPainel() {
     const lista = simuladosOrdenados(); if (!lista.length) return null;
     const ult = lista[lista.length - 1], usados = lista.slice(-3), R = mcCalcular(), p = R.p, base = simBase();
@@ -2626,11 +2636,11 @@
     let prog = 1; if (R.revIni && R.revIni > ini) prog = Math.max(0, Math.min(1, (mcS2d(dataUlt) - mcS2d(ini)) / (mcS2d(R.revIni) - mcS2d(ini))));
     const idx = id => R.discs.findIndex(x => x.id === id), nf = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
     const linhas = R.discs.map((d, i) => {
-      const q = questoesDaProva(d.id), ac = usados.map(s => s.acertos && s.acertos[d.id]).filter(Number.isFinite), media = ac.length ? ac.reduce((a, b) => a + b, 0) / ac.length : null;
-      const ultimo = ult.acertos && Number.isFinite(ult.acertos[d.id]) ? ult.acertos[d.id] : null, b0 = Number.isFinite(base[d.id]) ? base[d.id] : 0;
+      const q = questoesDaProva(d.id), ac = usados.map(s => notaSimulado(s, d.id)).filter(Number.isFinite), media = ac.length ? ac.reduce((a, b) => a + b, 0) / ac.length : null;
+      const ultimo = notaSimulado(ult, d.id), b0 = Number.isFinite(base[d.id]) ? base[d.id] : 0;
       const semanal = usaMetaSemanal(d.id), ms = semanal ? metaSemanalDe(d.id, q, lista) : null;
       const meta = semanal ? (ms.proxima ?? q * 0.7) : (SIM_META[d.id] ?? q * 0.7), mediaD = semanal ? ms.media : media;
-      const metaAgora = semanal ? ms.atual : (b0 >= meta ? meta : b0 + (meta - b0) * prog), gap = mediaD === null || metaAgora === null ? 0 : metaAgora - mediaD, st = stNome[d.nome] || 'sem', motivos = [];
+      const metaAgora = semanal ? ms.atual : (b0 >= meta ? meta : b0 + (meta - b0) * prog), gap = mediaD === null || metaAgora === null ? 0 : metaAgora - mediaD, st = ELIM.zerarElimina ? (stNome[d.nome] || 'sem') : 'sem', motivos = [];
       const semMeta = semanal && metaAgora === null;
       let f = 1 + Math.max(-0.15, Math.min(0.30, 0.10 * gap));
       if (mediaD === null) { f = 1; motivos.push(semanal ? 'sem resultado nesta semana: horas mantidas' : 'sem resultado deste simulado: horas mantidas'); }
@@ -2693,7 +2703,7 @@
       const dh = l.semSug - l.semHoje, dp = l.hoje ? Math.round((l.sug / l.hoje - 1) * 100) : 0;
       const delta = Math.abs(l.sug - l.hoje) < 0.5 ? 'mantém' : `${dh > 0 ? '+' : '−'}${nf(Math.abs(dh))} h/sem (${dp > 0 ? '+' : '−'}${Math.abs(dp)}%)`;
       return `<li class="ds-it${l.sug - l.hoje >= 0.5 ? ' sobe' : ''}"><div class="ds-top"><b>${esc(l.nome)}</b><span class="el-sel ${cl}" style="grid-row:auto;grid-column:auto"><i class="fa-solid ${ic}" aria-hidden="true"></i>${tx}</span></div>
-        <p>${l.ultimo === null ? 'Sem resultado' : `Último <b>${l.ultimo}</b> de ${l.q}`}${l.semanal ? `${l.media === null ? '' : ` · média da semana: <b>${nf(l.media)}</b>`} · ${l.semMeta ? 'sem meta nesta semana (primeira com simulados)' : `meta da semana <b>${nf(l.metaAgora)}</b>`} · meta da próxima semana <b>${nf(l.meta)}</b>` : `${l.media === null ? '' : ` · média ${P.usados === 1 ? 'do simulado' : 'dos ' + P.usados + ' últimos'}: <b>${nf(l.media)}</b>`} · meta de agora <b>${nf(l.metaAgora)}</b> (final ${nf(l.meta)})`}</p>
+        <p>${l.ultimo === null ? 'Sem resultado' : `Último <b>${l.ultimo}</b>${PONT.erroDesconta ? ' pts líquidos' : ''} de ${l.q}`}${l.semanal ? `${l.media === null ? '' : ` · média da semana: <b>${nf(l.media)}</b>`} · ${l.semMeta ? 'sem meta nesta semana (primeira com simulados)' : `meta da semana <b>${nf(l.metaAgora)}</b>`} · meta da próxima semana <b>${nf(l.meta)}</b>` : `${l.media === null ? '' : ` · média ${P.usados === 1 ? 'do simulado' : 'dos ' + P.usados + ' últimos'}: <b>${nf(l.media)}</b>`} · meta de agora <b>${nf(l.metaAgora)}</b> (final ${nf(l.meta)})`}</p>
         <p class="ds-h">Horas por semana: ${nf(l.semHoje)} → <b>${nf(l.semSug)} h</b> <span class="ds-d">${delta}</span></p><p>${esc(l.motivos.join('; '))}.</p></li>`;
     }).join('');
     const regras = P.regras.length ? `<ul class="ds-regras">${P.regras.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '';
@@ -2749,7 +2759,7 @@
   // =====================================================================
   let simEditando = null;
   function resumoSimulado(s) {
-    const blocos = BLOCOS_PROVA.map(b => { const q = b.discs.reduce((a, i) => a + questoesDaProva(i), 0), ac = b.discs.reduce((a, i) => a + (Number(s.acertos[i]) || 0), 0); return { nome: b.nome, q, ac }; });
+    const blocos = BLOCOS_PROVA.map(b => { const q = b.discs.reduce((a, i) => a + questoesDaProva(i), 0), ac = b.discs.reduce((a, i) => a + (notaSimulado(s, i) || 0), 0); return { nome: b.nome, q, ac }; });
     return { blocos, total: blocos.reduce((a, b) => a + b.ac, 0), q: blocos.reduce((a, b) => a + b.q, 0) };
   }
   function abrirFormSimulado(id) {
@@ -2759,7 +2769,8 @@
     const s = simEditando, n = simulados.length + 1;
     const nome = i => (meusDados.find(d => d.id === i) || {}).nome || i;
     f.innerHTML = `<div class="sm-cab2"><label>Nome<input type="text" id="sm-rot" class="ms-campo" maxlength="40" value="${esc(s ? s.rotulo : 'Simulado ' + n)}"></label><label>Data (opcional)<input type="date" id="sm-data" class="ms-campo" value="${s && s.data ? s.data : hojeISO()}"></label></div>`
-      + BLOCOS_PROVA.map(b => `<fieldset class="sm-grp"><legend>${esc(b.nome)}</legend>${b.discs.map(i => { const q = questoesDaProva(i); return `<label class="sm-cmp"><span>${esc(nome(i))}<small>de ${q} ${q === 1 ? 'questão' : 'questões'}</small></span><input type="number" inputmode="numeric" min="0" max="${q}" step="1" data-sm="${i}" class="ms-campo" value="${s && Number.isFinite(s.acertos[i]) ? s.acertos[i] : ''}" aria-label="Acertos em ${esc(nome(i))}, de 0 a ${q}"></label>`; }).join('')}</fieldset>`).join('')
+      + BLOCOS_PROVA.map(b => `<fieldset class="sm-grp"><legend>${esc(b.nome)}</legend>${b.discs.map(i => { const q = questoesDaProva(i); if (PONT.erroDesconta) return `<label class="sm-cmp"><span>${esc(nome(i))}<small>de ${q} ${q === 1 ? 'item' : 'itens'}; o que ficar em branco vale 0</small></span><span class="sm-par"><input type="number" inputmode="numeric" min="0" max="${q}" step="1" data-sm="${i}" class="ms-campo" placeholder="Certos" value="${s && Number.isFinite(s.acertos[i]) ? s.acertos[i] : ''}" aria-label="Itens certos em ${esc(nome(i))}, de 0 a ${q}"><input type="number" inputmode="numeric" min="0" max="${q}" step="1" data-sme="${i}" class="ms-campo" placeholder="Errados" value="${s && s.erros && Number.isFinite(s.erros[i]) ? s.erros[i] : ''}" aria-label="Itens errados em ${esc(nome(i))}, de 0 a ${q}"></span></label>`;
+        return `<label class="sm-cmp"><span>${esc(nome(i))}<small>de ${q} ${q === 1 ? 'questão' : 'questões'}</small></span><input type="number" inputmode="numeric" min="0" max="${q}" step="1" data-sm="${i}" class="ms-campo" value="${s && Number.isFinite(s.acertos[i]) ? s.acertos[i] : ''}" aria-label="Acertos em ${esc(nome(i))}, de 0 a ${q}"></label>`; }).join('')}</fieldset>`).join('')
       + `<p class="sm-erro" id="sm-erro" role="alert"></p><div class="sm-acoes"><button type="submit" class="ms-bt pri">${s ? 'Salvar alterações' : 'Salvar simulado'}</button><button type="button" class="ms-bt" onclick="fecharFormSimulado()">Cancelar</button></div>`;
     f.hidden = false; btn.setAttribute('aria-expanded', 'true');
     const p = f.querySelector('[data-sm]'); if (p) p.focus();
@@ -2768,15 +2779,17 @@
   function fecharFormSimulado() { document.getElementById('sm-form').hidden = true; document.getElementById('sm-novo').setAttribute('aria-expanded', 'false'); simEditando = null; document.getElementById('sm-novo').focus({ preventScroll: true }); }
   function salvarSimulado(ev) {
     ev.preventDefault();
-    const erro = document.getElementById('sm-erro'), acertos = {}, ruins = [];
+    const erro = document.getElementById('sm-erro'), acertos = {}, erros = {}, ruins = [];
     document.querySelectorAll('#sm-form [data-sm]').forEach(i => {
-      const q = questoesDaProva(i.dataset.sm), v = i.value.trim();
-      if (!/^\d+$/.test(v) || Number(v) > q) ruins.push((meusDados.find(d => d.id === i.dataset.sm) || {}).nome + ' (0 a ' + q + ')'); else acertos[i.dataset.sm] = Number(v);
+      const id = i.dataset.sm, q = questoesDaProva(id), v = i.value.trim(), ie = document.querySelector(`#sm-form [data-sme="${id}"]`), ve = ie ? ie.value.trim() : '0', nm = (meusDados.find(d => d.id === id) || {}).nome;
+      if (!/^\d+$/.test(v) || Number(v) > q) ruins.push(nm + ' (certos de 0 a ' + q + ')');
+      else if (ie && (!(ve === '' || /^\d+$/.test(ve)) || Number(v) + Number(ve || 0) > q)) ruins.push(nm + ' (certos + errados no máximo ' + q + ')');
+      else { acertos[id] = Number(v); if (ie) erros[id] = Number(ve || 0); }
     });
-    if (ruins.length) { erro.textContent = 'Preencha com números inteiros: ' + ruins.join(', ') + '.'; const primeiro = [...document.querySelectorAll('#sm-form [data-sm]')].find(i => { const v = i.value.trim(); return !/^\d+$/.test(v) || Number(v) > questoesDaProva(i.dataset.sm); }); if (primeiro) primeiro.focus(); return; }
+    if (ruins.length) { erro.textContent = 'Preencha com números inteiros: ' + ruins.join(', ') + '.'; const primeiro = [...document.querySelectorAll('#sm-form [data-sm]')].find(i => !(i.dataset.sm in acertos)); if (primeiro) primeiro.focus(); return; }
     const rotulo = (document.getElementById('sm-rot').value.trim() || 'Simulado ' + (simulados.length + 1)).slice(0, 40), data = document.getElementById('sm-data').value || null;
-    if (simEditando) { simEditando.rotulo = rotulo; simEditando.data = data; simEditando.acertos = acertos; }
-    else simulados.push({ id: novoId(), rotulo, data, acertos });
+    if (simEditando) { simEditando.rotulo = rotulo; simEditando.data = data; simEditando.acertos = acertos; if (PONT.erroDesconta) simEditando.erros = erros; else delete simEditando.erros; }
+    else simulados.push({ id: novoId(), rotulo, data, acertos, ...(PONT.erroDesconta ? { erros } : {}) });
     simEditando = null; document.getElementById('sm-form').hidden = true; document.getElementById('sm-novo').setAttribute('aria-expanded', 'false');
     salvarTudo();
   }
@@ -2788,8 +2801,8 @@
   function graficoSimulados(lista) {
     const W = 320, H = 150, m = { l: 34, r: 10, t: 10, b: 24 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
     const x = i => m.l + (lista.length === 1 ? pw / 2 : i * pw / (lista.length - 1)), y = p => m.t + ph * (1 - p / 100);
-    const CORES_SERIE = ['var(--estudo)', 'var(--edt-agora)', 'var(--concluido)', 'var(--estrela)'], minPct = Math.round(MINIMO_ELIMINACAO * 100);
-    const series = BLOCOS_PROVA.map((b, k) => ({ nome: b.nome, k, cor: CORES_SERIE[k % CORES_SERIE.length], pts: lista.map(s => { const r = resumoSimulado(s).blocos[k]; return r.q ? r.ac / r.q * 100 : 0; }) }));
+    const CORES_SERIE = ['var(--estudo)', 'var(--edt-agora)', 'var(--concluido)', 'var(--estrela)'], minPct = Math.round((MINIMO_TOTAL_PONTOS !== null ? MINIMO_TOTAL_PONTOS / (meusDados.reduce((t, d) => t + pontosDaDisciplina(d.id), 0) || 1) : MINIMO_ELIMINACAO) * 100);
+    const series = BLOCOS_PROVA.map((b, k) => ({ nome: b.nome, k, cor: CORES_SERIE[k % CORES_SERIE.length], pts: lista.map(s => { const r = resumoSimulado(s).blocos[k]; return r.q ? Math.max(0, r.ac / r.q * 100) : 0; }) }));
     const marca = (k, cx, cy, cor) => { k %= 4; return k === 0 ? `<circle cx="${cx}" cy="${cy}" r="4" fill="${cor}"/>` : k === 1 ? `<rect x="${cx - 4}" y="${cy - 4}" width="8" height="8" fill="${cor}"/>` : k === 2 ? `<path d="M${cx} ${cy - 5}L${cx + 5} ${cy + 4}L${cx - 5} ${cy + 4}Z" fill="${cor}"/>` : `<path d="M${cx} ${cy - 6}L${cx + 6} ${cy}L${cx} ${cy + 6}L${cx - 6} ${cy}Z" fill="${cor}"/>`; };
     const grade = [0, minPct, 50, 100].filter((p, i, a) => a.indexOf(p) === i).map(p => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(p)}" y2="${y(p)}" stroke="var(--border-color)" stroke-width="1" ${p === minPct ? 'stroke-dasharray="4 3" style="stroke:var(--mc-ruim-bd)"' : ''}/><text x="${m.l - 5}" y="${y(p) + 4}" text-anchor="end" font-size="10" fill="var(--text-secondary)">${p}%</text>`).join('');
     const rotX = lista.map((s, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--text-secondary)">${i + 1}</text>`).join('');
@@ -2802,11 +2815,11 @@
   function renderizarSimulados() {
     const corpo = document.getElementById('sm-corpo'); if (!corpo) return;
     const lista = simuladosOrdenados();
-    document.getElementById('sm-sub').textContent = lista.length ? `${lista.length} ${lista.length === 1 ? 'simulado registrado' : 'simulados registrados'}. O alerta de eliminação usa a média dos 3 últimos.` : `Acertos por disciplina em cada simulado de ${TOTAL_QUESTOES} questões. O alerta de eliminação passa a usar os simulados.`;
+    document.getElementById('sm-sub').textContent = lista.length ? `${lista.length} ${lista.length === 1 ? 'simulado registrado' : 'simulados registrados'}. O alerta de eliminação usa a média dos 3 últimos.` : `${PONT.erroDesconta ? 'Certos e errados' : 'Acertos'} por disciplina em cada simulado de ${TOTAL_QUESTOES} ${PONT.erroDesconta ? 'itens (cada errado desconta um certo)' : 'questões'}. O alerta de eliminação passa a usar os simulados.`;
     if (!lista.length) { corpo.innerHTML = '<p class="ms-vazio-t">Nenhum simulado registrado ainda.</p>'; return; }
     const nf = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
     corpo.innerHTML = graficoSimulados(lista) + `<ul class="sm-lista" aria-label="Simulados registrados">${lista.map((s, i) => { const r = resumoSimulado(s);
-      return `<li class="sm-it"><b>${i + 1}. ${esc(s.rotulo)}${s.data ? ' · ' + formatarDataBR(s.data) : ''}</b><div class="sm-bt"><button type="button" class="ms-bt ic" onclick="abrirFormSimulado(${typeof s.id === 'number' ? s.id : `'${esc(s.id)}'`})" aria-label="Editar ${esc(s.rotulo)}" title="Editar"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button type="button" class="ms-bt ic perigo" onclick="excluirSimulado(${typeof s.id === 'number' ? s.id : `'${esc(s.id)}'`})" aria-label="Excluir ${esc(s.rotulo)}" title="Excluir"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div><p class="el-det">${r.total} de ${r.q} (${nf(r.total / r.q * 100)}%) · ${r.blocos.map(b => `${b.nome.replace('Bloco ', '')}: ${b.ac}/${b.q}`).join(' · ')}</p></li>`; }).join('')}</ul>`;
+      return `<li class="sm-it"><b>${i + 1}. ${esc(s.rotulo)}${s.data ? ' · ' + formatarDataBR(s.data) : ''}</b><div class="sm-bt"><button type="button" class="ms-bt ic" onclick="abrirFormSimulado(${typeof s.id === 'number' ? s.id : `'${esc(s.id)}'`})" aria-label="Editar ${esc(s.rotulo)}" title="Editar"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button type="button" class="ms-bt ic perigo" onclick="excluirSimulado(${typeof s.id === 'number' ? s.id : `'${esc(s.id)}'`})" aria-label="Excluir ${esc(s.rotulo)}" title="Excluir"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div><p class="el-det">${r.total} de ${r.q}${PONT.erroDesconta ? ' pts líquidos' : ''} (${nf(r.total / r.q * 100)}%) · ${r.blocos.map(b => `${b.nome.replace('Bloco ', '')}: ${b.ac}/${b.q}`).join(' · ')}</p></li>`; }).join('')}</ul>`;
   }
   // =====================================================================
   // Plano estratégico (Fase 4): pesos por disciplina, horas, estrelas, pesos e diagnósticos dos tópicos, simulados já feitos.
@@ -6521,6 +6534,7 @@
     const t = document.getElementById('lat-titulo'); if (t) t.textContent = EDITAL.titulo || 'Central de Estudos';
     const s = document.getElementById('lat-subtitulo'); if (s) s.textContent = EDITAL.subtitulo || '';
     document.getElementById('faixa-exemplo').hidden = !EDITAL.exemplo;
+    const dl = document.getElementById('modal-dica-liquida'); if (dl) dl.hidden = !PONT.erroDesconta;
     const dica = document.getElementById('hr-prova-dica'); if (dica) dica.hidden = !EDITAL.dataProvisoria;
     const sub = document.getElementById('el-sub');
     if (sub) sub.textContent = `Avisa quando o desempenho estimado fica abaixo ${TEM_MINIMO_EM_PONTOS ? 'do mínimo de algum bloco ou do total da objetiva' : 'de ' + (Math.round(MINIMO_ELIMINACAO * 1000) / 10).toLocaleString('pt-BR') + '% em algum bloco ou no total da objetiva'}${ELIM.zerarElimina ? ', ou quando alguma disciplina está zerada ou em risco' : ''}.`;

@@ -110,6 +110,9 @@
       }
     }
 
+    // ---- pontuação
+    if (cfg.pontuacao !== undefined && (!ehObj(cfg.pontuacao) || (cfg.pontuacao.erroDesconta !== undefined && typeof cfg.pontuacao.erroDesconta !== 'boolean'))) e.push('pontuacao: { erroDesconta: true | false }.');
+
     // ---- meta semanal
     if (cfg.metaSemanal !== undefined) {
       var ms = cfg.metaSemanal;

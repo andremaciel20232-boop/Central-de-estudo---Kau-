@@ -412,3 +412,64 @@ test('mínimo por bloco em pontos (Cebraspe): bloco com mínimo de 12 pts e tota
   assert.ok(Math.abs(R.total[3] - 17 / 30) < 1e-9); assert.equal(R.total[4], 'ok');   // 17 de 30 pts: acima de 15
   semErros(r);
 }));
+
+const LIQ = t => t.replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', pontuacao: { erroDesconta: true },");
+
+test('pontuação líquida: o formulário pede certos e errados e a nota é certos − errados', () => com({ config: LIQ }, async (p, r) => {
+  await p.locator('#sm-novo').click();
+  assert.equal(await p.locator('#sm-form [data-sme]').count(), 3);
+  await p.fill('[data-sm="portugues"]', '8'); await p.fill('[data-sme="portugues"]', '2');
+  await p.fill('[data-sm="matematica"]', '6'); await p.fill('[data-sme="matematica"]', '4');
+  await p.fill('[data-sm="legislacao"]', '3'); await p.fill('[data-sme="legislacao"]', '3');   // 3 + 3 > 5 itens
+  await p.locator('#sm-form button[type=submit]').click();
+  assert.match(await p.locator('#sm-erro').textContent(), /Legislação.*certos \+ errados no máximo 5/);
+  await p.fill('[data-sme="legislacao"]', '2');
+  await p.locator('#sm-form button[type=submit]').click();
+  const s = await p.evaluate(() => ({ s: simulados[0], notas: ['portugues', 'matematica', 'legislacao'].map(i => notaSimulado(simulados[0], i)), r: resumoSimulado(simulados[0]) }));
+  assert.deepEqual(s.s.acertos, { portugues: 8, matematica: 6, legislacao: 3 }); assert.deepEqual(s.s.erros, { portugues: 2, matematica: 4, legislacao: 2 });
+  assert.deepEqual(s.notas, [6, 2, 1]);
+  assert.equal(s.r.total, 9); assert.equal(s.r.blocos[0].ac, 8);   // bloco I: 6 + 2
+  assert.match(await p.locator('#sm-corpo .sm-it').first().innerText(), /9 de 25 pts líquidos/);
+  assert.match(await p.locator('#sm-sub').textContent(), /1 simulado registrado/);
+  semErros(r);
+}));
+
+test('pontuação líquida: o alerta de eliminação usa a nota líquida (erros derrubam o bloco)', () => com({ config: LIQ }, async (p, r) => {
+  await p.evaluate(() => { simulados = [{ id: 'a', rotulo: 'S', data: '2026-11-30', acertos: { portugues: 8, matematica: 8, legislacao: 4 }, erros: { portugues: 0, matematica: 0, legislacao: 0 } }]; });
+  const bom = await p.evaluate(() => { const x = calcularEliminacao(); return [x.blocos[0].pct, x.blocos[0].status]; });
+  await p.evaluate(() => { simulados[0].erros = { portugues: 2, matematica: 8, legislacao: 1 }; });
+  const ruim = await p.evaluate(() => { const x = calcularEliminacao(); return [x.blocos[0].pct, x.blocos[0].status, x.blocos[0].pontos]; });
+  assert.ok(Math.abs(bom[0] - 0.8) < 1e-9); assert.equal(bom[1], 'ok');
+  // português 8-2 = 6; matemática 8-8 = 0; bloco I = 6 de 20 pontos = 30%: no limite do mínimo de 30%
+  assert.ok(Math.abs(ruim[0] - 0.3) < 1e-9); assert.equal(ruim[2], 20);
+  await p.evaluate(() => { simulados[0].erros = { portugues: 2, matematica: 10, legislacao: 0 }; });   // 6 + (-2) = 4 de 20 = 20%
+  const abaixo = await p.evaluate(() => { const x = calcularEliminacao(); return [x.blocos[0].pct, x.blocos[0].status]; });
+  assert.ok(Math.abs(abaixo[0] - 0.2) < 1e-9); assert.equal(abaixo[1], 'abaixo');
+  semErros(r);
+}));
+
+test('pontuação líquida: meta semanal e "Depois do simulado" usam a nota líquida; sem ela, nada muda', () => com({ config: t => LIQ(t).replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', metaSemanal: { semanas: 3, ganho: 0 },").replace("questoes: 10, pontosPorQuestao: 1, meta: 7,", "questoes: 10, pontosPorQuestao: 1,") }, async (p, r) => {
+  await p.evaluate(() => planoAtual());
+  const P = await p.evaluate(() => {
+    simulados = [
+      { id: 'a', rotulo: 'S1', data: '2026-11-03', acertos: { portugues: 8, matematica: 6, legislacao: 3 }, erros: { portugues: 4, matematica: 0, legislacao: 0 } },   // português líquido 4
+      { id: 'b', rotulo: 'S2', data: '2026-11-10', acertos: { portugues: 8, matematica: 6, legislacao: 3 }, erros: { portugues: 0, matematica: 0, legislacao: 0 } },   // 8
+      { id: 'c', rotulo: 'S3', data: '2026-11-17', acertos: { portugues: 9, matematica: 6, legislacao: 3 }, erros: { portugues: 1, matematica: 0, legislacao: 0 } }    // 8
+    ];
+    const x = simPainel(), l = x.linhas.find(y => y.id === 'portugues');
+    return { media: l.media, atual: l.metaAgora, proxima: l.meta, ultimo: l.ultimo };
+  });
+  // meta da última semana = média das semanas anteriores (4 e 8) sem ganho = 6; média da semana = 8; próxima = média de 4, 8, 8
+  assert.equal(P.media, 8); assert.equal(P.atual, 6); assert.ok(Math.abs(P.proxima - 20 / 3) < 1e-9); assert.equal(P.ultimo, 8);
+  await p.evaluate(() => renderizarDepoisSimulado());
+  assert.match(await p.locator('#ds-corpo').innerText(), /pts líquidos/);
+  semErros(r);
+}));
+
+test('sem erroDesconta o formulário e as contas seguem por acertos (como antes)', () => com({}, async (p, r) => {
+  await p.locator('#sm-novo').click();
+  assert.equal(await p.locator('#sm-form [data-sme]').count(), 0);
+  const n = await p.evaluate(() => notaSimulado({ acertos: { portugues: 7 }, erros: { portugues: 5 } }, 'portugues'));
+  assert.equal(n, 7);
+  semErros(r);
+}));

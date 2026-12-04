@@ -131,3 +131,8 @@ test('imagens.veuBanner: de 0,05 a 0,9', () => {
   const c = exemplo(); c.imagens.veuBanner = 0.2; assert.deepEqual(erros(c), []);
   c.imagens.veuBanner = 0.95; assert.match(erros(c).join(' '), /veuBanner/);
 });
+
+test('pontuacao.erroDesconta: booleano', () => {
+  const c = exemplo(); c.pontuacao = { erroDesconta: true }; assert.deepEqual(erros(c), []);
+  c.pontuacao = { erroDesconta: 'sim' }; assert.match(erros(c).join(' '), /pontuacao/);
+});
