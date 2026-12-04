@@ -473,3 +473,42 @@ test('sem erroDesconta o formulário e as contas seguem por acertos (como antes)
   assert.equal(n, 7);
   semErros(r);
 }));
+
+test('plano tático: sem configuração o cartão fica escondido; com ela mostra a fase do dia, as datas e a próxima fase', async () => {
+  const PT = "planoTatico: { titulo: 'Plano tático de teste', fases: [ { nome: 'Fase um', deDiasAntes: 400, ateDiasAntes: 301, foco: 'Foco um', tarefas: ['Tarefa 1a', 'Tarefa 1b'] }, { nome: 'Fase dois', deDiasAntes: 300, ateDiasAntes: 100, foco: 'Foco dois', tarefas: ['Tarefa 2a'] }, { nome: 'Fase três', deDiasAntes: 99, ateDiasAntes: 0, foco: 'Foco três', tarefas: [] } ], regras: ['Regra A'], rotinaSemanal: [{ dia: 'Seg', foco: 'Estudar' }] },";
+  const cfg = t => t.replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', " + PT);
+  await com({}, async p => assert.equal(await p.locator('#pt').isVisible(), false));
+  // exemplo: prova em 31/10/2027; relógio fixo em 01/12/2026 = 334 dias antes -> fase um (400 a 301 dias antes = 26/09/2026 a 03/01/2027)
+  await com({ config: cfg }, async (p, r) => {
+    assert.equal(await p.locator('#pt').isVisible(), true);
+    assert.equal(await p.locator('#pt-tit').textContent(), 'Plano tático de teste');
+    assert.equal(await p.locator('#pt-sub').textContent(), 'Fase 1 de 3 · 334 dias para a prova');
+    const txt = await p.locator('#pt-corpo').innerText();
+    assert.match(txt, /Fase um/); assert.match(txt, /26\/09 a 03\/01 · dia 67 de 100/); assert.match(txt, /Foco um/);
+    assert.match(txt, /Tarefa 1a/); assert.match(txt, /Tarefa 1b/);
+    assert.match(txt, /Próxima fase: Fase dois em 34 dias \(04\/01\)/);
+    assert.equal(await p.locator('#pt-corpo details').count(), 2);   // regras e rotina
+    assert.doesNotMatch(txt, /provisória/);
+    semErros(r);
+  });
+  // data da prova mais longe: antes da primeira fase
+  await com({ config: cfg }, async (p, r) => {
+    await p.evaluate(() => { definirDataProva('2028-04-30'); });
+    assert.match(await p.locator('#pt-sub').textContent(), /A primeira fase começa em \d+ dias\./);
+    assert.match(await p.locator('#pt-corpo').innerText(), /Próxima: Fase um/);
+    await p.evaluate(() => { definirDataProva('2026-12-01'); });   // dia da prova: última fase
+    assert.match(await p.locator('#pt-corpo').innerText(), /Fase três[\s\S]*Esta é a última fase/);
+    await p.evaluate(() => { definirDataProva('2026-11-01'); });   // já passou
+    assert.equal(await p.locator('#pt-sub').textContent(), 'A prova já passou.');
+    await p.evaluate(() => { definirDataProva(''); });
+    assert.match(await p.locator('#pt-sub').textContent(), /Defina a data da prova/);
+    semErros(r);
+  });
+  // data provisória: aviso até confirmar
+  await com({ config: t => cfg(t).replace("banca: 'Banca Exemplo',", "banca: 'Banca Exemplo', dataProvisoria: true,") }, async (p, r) => {
+    assert.match(await p.locator('#pt-corpo').innerText(), /A data da prova é provisória/);
+    await p.evaluate(() => { document.getElementById('hr-prova-in').value = '2027-10-31'; salvarDataProva({ preventDefault() {} }); });
+    assert.doesNotMatch(await p.locator('#pt-corpo').innerText(), /A data da prova é provisória/);
+    semErros(r);
+  });
+});

@@ -110,6 +110,25 @@
       }
     }
 
+    // ---- plano tático (fases por dias antes da prova)
+    if (cfg.planoTatico !== undefined) {
+      var pt = cfg.planoTatico;
+      if (!ehObj(pt) || !Array.isArray(pt.fases) || !pt.fases.length) e.push('planoTatico: { fases: [ { nome, deDiasAntes, ateDiasAntes, foco, tarefas } ], regras?, rotinaSemanal? }.');
+      else {
+        var fim = Infinity;
+        pt.fases.forEach(function (f, i) {
+          var r = 'planoTatico.fases[' + i + ']';
+          if (!ehObj(f) || !ehTexto(f.nome) || !ehTexto(f.foco)) { e.push(r + ': precisa de nome e foco (texto).'); return; }
+          if (!Number.isInteger(f.deDiasAntes) || !Number.isInteger(f.ateDiasAntes) || f.ateDiasAntes < 0 || f.deDiasAntes < f.ateDiasAntes) e.push(r + ': deDiasAntes e ateDiasAntes são inteiros, com deDiasAntes >= ateDiasAntes >= 0.');
+          else if (f.deDiasAntes >= fim) e.push(r + ': as fases precisam ser em ordem e sem sobreposição (cada uma termina antes de a anterior terminar).');
+          else fim = f.ateDiasAntes;
+          if (!Array.isArray(f.tarefas) || !f.tarefas.every(ehTexto)) e.push(r + '.tarefas: lista de textos.');
+        });
+        if (pt.regras !== undefined && !(Array.isArray(pt.regras) && pt.regras.every(ehTexto))) e.push('planoTatico.regras: lista de textos.');
+        if (pt.rotinaSemanal !== undefined && !(Array.isArray(pt.rotinaSemanal) && pt.rotinaSemanal.every(function (x) { return ehObj(x) && ehTexto(x.dia) && ehTexto(x.foco); }))) e.push('planoTatico.rotinaSemanal: lista de { dia, foco }.');
+      }
+    }
+
     // ---- pontuação
     if (cfg.pontuacao !== undefined && (!ehObj(cfg.pontuacao) || (cfg.pontuacao.erroDesconta !== undefined && typeof cfg.pontuacao.erroDesconta !== 'boolean'))) e.push('pontuacao: { erroDesconta: true | false }.');
 

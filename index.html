@@ -1010,6 +1010,10 @@
     .mc-lin .pd-rot { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
     .mc-lin .pd-nada { font-size: 12px; color: var(--text-secondary); }
     #faixa-exemplo[hidden], #ci[hidden] { display: none !important; } #faixa-exemplo i { margin-top: 2px; } #faixa-exemplo span { min-width: 0; }
+    #pt[hidden] { display: none !important; } #pt .el-corpo { display: grid; gap: 10px; padding: 0 16px 16px; }
+    .pt-fase h4 { font-size: 15px; font-weight: 800; margin: 0 0 2px; } .pt-per, .pt-prox { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 6px; } .pt-fase p { margin: 6px 0; font-size: 13.5px; }
+    .pt-lista { margin: 4px 0 6px; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; list-style: disc; } .pt-aviso { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
+    .pt-det { border: 1px solid var(--border-color); border-radius: 12px; padding: 8px 12px; background: var(--bg-card); } .pt-det summary { cursor: pointer; font-weight: 700; font-size: 13.5px; min-height: 32px; display: flex; align-items: center; }
     .sm-par { display: flex; gap: 6px; } .sm-par input { width: 84px; min-width: 0; }
     /* configuração inicial: nível 0 a 4 por disciplina (alvos de toque de 44 px) */
     .ci-acoes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
@@ -1118,6 +1122,11 @@
                 <div class="ms-tit"><h3>Configuração inicial</h3><p class="ms-sub" id="ci-sub">Antes de ativar o plano estratégico, informe seu nível em cada disciplina (de 0 a 4). Isso define quais disciplinas recebem mais horas.</p></div>
               </div>
               <div class="ci-acoes"><button type="button" class="ms-bt pri" id="ci-abrir" onclick="abrirModalPlano()"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Informar meus níveis</button><button type="button" class="ms-bt" onclick="adiarConfigInicial()">Agora não</button></div>
+            </section>
+
+            <section id="pt" class="el pt" aria-label="Plano tático" hidden>
+              <div class="el-cab"><div class="ms-tit"><h3 id="pt-tit">Plano tático</h3><p class="ms-sub" id="pt-sub"></p></div></div>
+              <div class="el-corpo" id="pt-corpo"></div>
             </section>
 
             <section id="ms" class="ms" aria-label="Missão do Dia">
@@ -2465,6 +2474,7 @@
     renderizarSimulados();
     renderizarDepoisSimulado();
     renderizarConfigInicial();
+    renderizarPlanoTatico();
     if (visivel('view-favoritos')) renderizarFavoritos();
     renderizarMuralFotos();
     renderizarVitrineErros();
@@ -2874,6 +2884,32 @@
     preferencias.niveis = { ...niveisAtuais(), [discId]: nivel };
     salvarPlano();
     atualizarEstadoNiveis();
+  }
+  // Plano tático (EDITAL.planoTatico): fases por dias antes da prova, com tarefas, regras de prova e rotina semanal. As datas seguem a data da prova.
+  function renderizarPlanoTatico() {
+    const sec = document.getElementById('pt'), T = EDITAL.planoTatico; if (!sec) return;
+    sec.hidden = !T; if (!T) return;
+    document.getElementById('pt-tit').textContent = T.titulo || 'Plano tático';
+    const dp = dataProvaAtual(), dias = diasParaProva(), fases = T.fases || [], corpo = document.getElementById('pt-corpo'), sub = document.getElementById('pt-sub');
+    const dBR = n => formatarDataBR(mcAdd(dp, -n)).slice(0, 5);
+    const lista = it => `<ul class="pt-lista">${it.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    const extra = (T.regras && T.regras.length ? `<details class="pt-det"><summary>Regras de prova (${T.regras.length})</summary>${lista(T.regras)}</details>` : '')
+      + (T.rotinaSemanal && T.rotinaSemanal.length ? `<details class="pt-det"><summary>Rotina da semana</summary><ul class="pt-lista">${T.rotinaSemanal.map(r => `<li><b>${esc(r.dia)}:</b> ${esc(r.foco)}</li>`).join('')}</ul></details>` : '');
+    if (!dp) { sub.textContent = 'Defina a data da prova para ver em que fase você está.'; corpo.innerHTML = extra; return; }
+    const aviso = EDITAL.dataProvisoria && !preferenciasDataConfirmada() ? `<p class="pt-aviso">A data da prova é provisória: as datas das fases mudam quando você confirmar a do edital.</p>` : '';
+    if (dias < 0) { sub.textContent = 'A prova já passou.'; corpo.innerHTML = extra; return; }
+    const idx = fases.findIndex(f => dias <= f.deDiasAntes && dias >= f.ateDiasAntes);
+    if (idx < 0) {
+      const antes = fases.length > 0 && dias > fases[0].deDiasAntes, prox = antes ? fases[0] : null;
+      sub.textContent = antes ? `${dias} dias para a prova. A primeira fase começa em ${dias - fases[0].deDiasAntes} dias.` : `${dias} dias para a prova.`;
+      corpo.innerHTML = aviso + (antes && prox ? `<div class="pt-fase"><h4>Próxima: ${esc(prox.nome)}</h4><p class="pt-per">${dBR(prox.deDiasAntes)} a ${dBR(prox.ateDiasAntes)}</p><p>${esc(prox.foco)}</p>${lista(prox.tarefas || [])}</div>` : '') + extra;
+      return;
+    }
+    const f = fases[idx], total = f.deDiasAntes - f.ateDiasAntes + 1, feitos = f.deDiasAntes - dias, pc = Math.max(0, Math.min(100, Math.round(feitos / total * 100))), prox = fases[idx + 1];
+    sub.textContent = `Fase ${idx + 1} de ${fases.length} · ${dias} ${dias === 1 ? 'dia' : 'dias'} para a prova`;
+    corpo.innerHTML = aviso + `<div class="pt-fase"><h4>${esc(f.nome)}</h4><p class="pt-per">${dBR(f.deDiasAntes)} a ${dBR(f.ateDiasAntes)} · dia ${feitos + 1} de ${total}</p>
+      <div class="ms-barra" role="img" aria-label="${pc}% da fase"><i style="width:${pc}%"></i></div><p>${esc(f.foco)}</p>${lista(f.tarefas || [])}
+      ${prox ? `<p class="pt-prox">Próxima fase: <b>${esc(prox.nome)}</b> em ${Math.max(0, dias - prox.deDiasAntes)} ${dias - prox.deDiasAntes === 1 ? 'dia' : 'dias'} (${dBR(prox.deDiasAntes)}).</p>` : '<p class="pt-prox">Esta é a última fase.</p>'}</div>` + extra;
   }
   function adiarConfigInicial() { preferencias.cfgInicialAdiada = true; salvarTudo(); }
   // Cartão do Painel: aparece até a pessoa ativar o plano (ou tocar em "Agora não")

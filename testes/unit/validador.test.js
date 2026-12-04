@@ -136,3 +136,11 @@ test('pontuacao.erroDesconta: booleano', () => {
   const c = exemplo(); c.pontuacao = { erroDesconta: true }; assert.deepEqual(erros(c), []);
   c.pontuacao = { erroDesconta: 'sim' }; assert.match(erros(c).join(' '), /pontuacao/);
 });
+
+test('planoTatico: fases em ordem, sem sobreposição, com tarefas em texto', () => {
+  const ok = { fases: [{ nome: 'A', deDiasAntes: 100, ateDiasAntes: 51, foco: 'x', tarefas: ['t'] }, { nome: 'B', deDiasAntes: 50, ateDiasAntes: 0, foco: 'y', tarefas: [] }], regras: ['r'], rotinaSemanal: [{ dia: 'Seg', foco: 'f' }] };
+  const c = exemplo(); c.planoTatico = JSON.parse(JSON.stringify(ok)); assert.deepEqual(erros(c), []);
+  c.planoTatico.fases[1].deDiasAntes = 60; assert.match(erros(c).join(' '), /sobreposição/);
+  c.planoTatico = JSON.parse(JSON.stringify(ok)); c.planoTatico.fases[0].tarefas = [1]; assert.match(erros(c).join(' '), /tarefas/);
+  c.planoTatico = { fases: [] }; assert.match(erros(c).join(' '), /planoTatico/);
+});
